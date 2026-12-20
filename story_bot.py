@@ -3,7 +3,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from google import genai
 from google.genai import types
 import requests
@@ -163,7 +163,6 @@ def create_cover(title, path):
         mark = Image.open(watermark_path).convert("RGB").resize((82, 82), Image.Resampling.LANCZOS).convert("RGBA")
         mask = Image.new("L", (82, 82), 0)
         ImageDraw.Draw(mask).ellipse((0, 0, 81, 81), fill=255)
-        base.alpha_composite(Image.new("RGBA", (w, h), (0, 0, 0, 0)))
         base.paste(mark, (850, 1150), mask)
         d = ImageDraw.Draw(base)
         label = "© Kapil Gangwar"
