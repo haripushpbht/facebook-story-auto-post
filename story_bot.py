@@ -89,6 +89,22 @@ def create_cover(title, path):
     for ln in lines[:5]:
         d.text((130,y),ln,font=font,fill=(248,245,235),stroke_width=1,stroke_fill=(20,20,25)); y+=112
     d.text((125,1130),"पढ़िए • महसूस कीजिए • सोचिए",font=find_font(30),fill=(210,190,155))
+    # Permanent creator signature: small portrait + copyright text.
+    watermark_path = ROOT / "assets" / "kapil-gangwar-watermark.jpg"
+    if watermark_path.exists():
+        mark = Image.open(watermark_path).convert("RGB").resize((88, 88), Image.Resampling.LANCZOS).convert("RGBA")
+        mask = Image.new("L", (88, 88), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, 87, 87), fill=255)
+        img = img.convert("RGBA")
+        img.paste(mark, (870, 1155), mask)
+        d = ImageDraw.Draw(img)
+        label = "© Kapil Gangwar"
+        label_font = find_font(23)
+        bbox = d.textbbox((0, 0), label, font=label_font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        d.rounded_rectangle((650, 1176, 850, 1224), radius=18, fill=(8, 12, 20, 185), outline=(190, 150, 85, 180), width=1)
+        d.text((665, 1184), label, font=label_font, fill=(238, 226, 205, 255))
+        img = img.convert("RGB")
     img.save(path,"JPEG",quality=92,optimize=True)
 
 def publish_page(image_path, caption):
