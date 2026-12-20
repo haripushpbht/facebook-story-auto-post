@@ -1,4 +1,4 @@
-import os, json, re, random
+import os, json, re, random, time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
@@ -42,9 +42,27 @@ def generate_story():
     last_error = "अज्ञात गुणवत्ता त्रुटि"
     for _ in range(3):
         theme = random.choice(THEMES)
-        response = client.models.generate_content(
-            model=MODEL, contents=make_prompt(theme, history),
-            config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.9))
+        # Retry temporary Gemini capacity/rate-limit/server errors with backoff.
+        response = None
+        for api_attempt in range(4):
+            try:
+                response = client.models.generate_content(
+                    model=MODEL, contents=make_prompt(theme, history),
+                    config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.9))
+                break
+            except Exception as api_error:
+                status = getattr(api_error, "code", None) or getattr(api_error, "status_code", None)
+                temporary = status in (429, 500, 502, 503, 504) or any(
+                    marker in str(api_error).upper()
+                    for marker in ("429", "500", "502", "503", "504", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "INTERNAL")
+                )
+                if not temporary or api_attempt == 3:
+                    raise
+                wait_seconds = 5 * (2 ** api_attempt)
+                print(f"Gemini अस्थायी रूप से व्यस्त है; {wait_seconds} सेकंड बाद पुनः प्रयास ({api_attempt + 1}/4)।")
+                time.sleep(wait_seconds)
+        if response is None:
+            raise RuntimeError("Gemini से उत्तर प्राप्त नहीं हुआ।")
         try:
             data = json.loads(response.text)
             title, story = data["title"].strip(), data["story"].strip()
