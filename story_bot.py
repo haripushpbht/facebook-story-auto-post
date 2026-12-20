@@ -212,7 +212,7 @@ def create_cover(title, path):
 
     # Permanent portrait + copyright signature.
     watermark_path = ROOT / "assets" / "kapil-gangwar-watermark.jpg"
-    label = "© Kapil Gangwar"
+    label = "कपिल गंगवार"
     label_font = find_font(22)
     try:
         if watermark_path.exists():
