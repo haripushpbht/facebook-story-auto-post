@@ -27,9 +27,11 @@ def make_prompt(theme, history):
     return f"""आप एक अनुभवी, मौलिक हिंदी कथा-लेखक हैं। आज की थीम: {theme}
 हाल की कहानियों के शीर्षक/कथानक से पात्र, केंद्रीय संघर्ष, घटनाक्रम, ट्विस्ट और अंत दोहराना मना है:
 {recent or 'कोई पुरानी कहानी उपलब्ध नहीं।'}
-एक पूर्ण, साहित्यिक लेकिन सहज हिंदी कहानी लिखें। कहानी 450 से 650 शब्दों की हो।
-पहली दो पंक्तियों में तीखा हुक हो; जीवंत पात्र, स्वाभाविक संवाद, भावनात्मक गहराई और बढ़ता सस्पेंस हो।
+एक पूर्ण, साहित्यिक लेकिन सहज हिंदी कहानी लिखें। कहानी का लक्ष्य 550–600 हिंदी शब्द रखें; 450 शब्द से कम या 650 से अधिक बिल्कुल न हो।
+शब्द संख्या पूरी करने के लिए घटनाओं को विस्तार दें: पात्रों की स्पष्ट प्रेरणा, दृश्य/माहौल, स्वाभाविक संवाद, भावनात्मक प्रतिक्रिया, निर्णय के परिणाम और रहस्य के संकेत शामिल करें। अनावश्यक दोहराव या भराव न लिखें।
+पहली दो पंक्तियों में तीखा हुक हो; जीवंत पात्र, स्वाभाविक संवाद, भावनात्मक गहराई और लगातार बढ़ता सस्पेंस हो।
 बीच में तर्कसंगत और पहले से सूक्ष्म संकेतों वाला मोड़ हो। अंत संतोषजनक, यादगार और उपदेशात्मक भाषण से मुक्त हो।
+उत्तर देने से पहले कहानी के शब्द स्वयं गिनें; यदि 550 से कम हों तो कहानी को स्वाभाविक रूप से विस्तार देकर दोबारा गिनें।
 नकली ऐतिहासिक तथ्य, घिसे-पिटे वाक्य, अनावश्यक हिंसा या कॉपी की हुई शैली नहीं।
 शीर्षक विशिष्ट हो। कैप्शन 1-2 वाक्य का हो और अंत में सहज चर्चा-प्रश्न हो। 3 से 5 प्रासंगिक hashtags दें।
 केवल वैध JSON लौटाएँ: {{"title":"...","story":"...","caption":"...","hashtags":["#..."],"plot_summary":"कथानक का 2 वाक्य सार"}}"""
@@ -40,7 +42,7 @@ def generate_story():
     client = genai.Client(api_key=key)
     history = load_history()
     last_error = "अज्ञात गुणवत्ता त्रुटि"
-    for _ in range(3):
+    for story_attempt in range(4):
         theme = random.choice(THEMES)
         # Retry temporary Gemini capacity/rate-limit/server errors with backoff.
         response = None
@@ -48,7 +50,7 @@ def generate_story():
             try:
                 response = client.models.generate_content(
                     model=MODEL, contents=make_prompt(theme, history),
-                    config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.9))
+                    config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.9, max_output_tokens=8192))
                 break
             except Exception as api_error:
                 status = getattr(api_error, "code", None) or getattr(api_error, "status_code", None)
@@ -78,7 +80,7 @@ def generate_story():
             data.update({"word_count":wc, "theme":theme})
             return data
         except Exception as e: last_error = str(e)
-    raise RuntimeError("तीन प्रयासों के बाद कहानी गुणवत्ता जाँच विफल: " + last_error)
+    raise RuntimeError("चार प्रयासों के बाद कहानी गुणवत्ता जाँच विफल: " + last_error)
 
 def find_font(size):
     for p in ["/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf","/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]:
