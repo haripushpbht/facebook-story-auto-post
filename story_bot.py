@@ -44,7 +44,7 @@ def fetch_trending_topics():
         return []
 
 def make_prompt(theme, history, trends):
-    trend_context = "\\n".join(f"- {topic}" for topic in trends[:12]) or "इस समय कोई भरोसेमंद ट्रेंडिंग डेटा उपलब्ध नहीं है।"
+    trend_context = "\n".join(f"- {topic}" for topic in trends[:12]) or "इस समय कोई भरोसेमंद ट्रेंडिंग डेटा उपलब्ध नहीं है।"
     recent = "\n".join(f"- {x.get('title','')}: {x.get('plot','')}" for x in history[-15:])
     return f"""आप एक अनुभवी, मौलिक हिंदी कथा-लेखक हैं। आज की थीम: {theme}
 भारत के हालिया सार्वजनिक ट्रेंड संकेत (केवल प्रासंगिक हों तभी उपयोग करें):
@@ -274,7 +274,7 @@ def main():
     (folder/"caption.txt").write_text(data["caption"],encoding="utf-8")
     (folder/"hashtags.txt").write_text(" ".join(data["hashtags"]),encoding="utf-8")
     (folder/"seo-title.txt").write_text(data.get("seo_title", data["title"]),encoding="utf-8")
-    (folder/"seo-keywords.txt").write_text("\\n".join(data.get("seo_keywords", [])),encoding="utf-8")
+    (folder/"seo-keywords.txt").write_text("\n".join(data.get("seo_keywords", [])),encoding="utf-8")
     cover=folder/"story-cover.jpg"; create_cover(data["title"],cover)
     publishing=publish_page(cover,data["caption"]+"\n\n"+" ".join(data["hashtags"]))
     metadata={k:v for k,v in data.items() if k!="story"}
