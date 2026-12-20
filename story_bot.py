@@ -68,44 +68,112 @@ def find_font(size):
     return ImageFont.load_default()
 
 def create_cover(title, path):
-    w,h=1080,1350
-    img=Image.new("RGB",(w,h)); px=img.load()
+    """Create a cinematic 4:5 editorial cover with a consistent creator signature."""
+    w, h = 1080, 1350
+    base = Image.new("RGB", (w, h))
+    pix = base.load()
+
+    # Deep midnight gradient with a warm amber glow behind the title.
     for y in range(h):
         for x in range(w):
-            t=(x/w+y/h)/2
-            px[x,y]=(int(12+22*t),int(18+15*t),int(32+30*t))
-    d=ImageDraw.Draw(img)
-    d.ellipse((720,-180,1250,350),outline=(116,91,58),width=3)
-    d.ellipse((-220,950,380,1550),outline=(116,91,58),width=3)
-    d.rectangle((80,100,1000,1250),outline=(190,150,85),width=2)
-    d.text((120,180),"एक नई हिंदी कहानी",font=find_font(34),fill=(220,190,130))
-    font=find_font(76); lines=[]; line=""
-    for word in title.split():
-        test=(line+" "+word).strip()
-        if d.textbbox((0,0),test,font=font)[2]>820 and line: lines.append(line); line=word
-        else: line=test
-    if line: lines.append(line)
-    y=500-(len(lines)*100)//2
-    for ln in lines[:5]:
-        d.text((130,y),ln,font=font,fill=(248,245,235),stroke_width=1,stroke_fill=(20,20,25)); y+=112
-    d.text((125,1130),"पढ़िए • महसूस कीजिए • सोचिए",font=find_font(30),fill=(210,190,155))
-    # Permanent creator signature: small portrait + copyright text.
+            nx, ny = x / w, y / h
+            glow = max(0.0, 1.0 - (((nx - 0.76) / 0.72) ** 2 + ((ny - 0.36) / 0.58) ** 2) ** 0.5)
+            bottom = max(0.0, (ny - 0.55) / 0.45)
+            pix[x, y] = (
+                int(7 + 23 * glow + 5 * bottom),
+                int(13 + 19 * glow + 5 * bottom),
+                int(27 + 13 * glow + 12 * bottom)
+            )
+
+    # Soft light blooms and subtle grain-like decorative geometry.
+    glow_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow_layer)
+    gd.ellipse((650, -180, 1320, 490), fill=(220, 151, 65, 34))
+    gd.ellipse((-260, 850, 390, 1510), fill=(49, 99, 135, 24))
+    glow_layer = glow_layer.filter(ImageFilter.GaussianBlur(95))
+    base = Image.alpha_composite(base.convert("RGBA"), glow_layer)
+    d = ImageDraw.Draw(base)
+
+    gold = (225, 177, 103, 255)
+    ivory = (250, 246, 235, 255)
+    muted = (190, 196, 205, 255)
+
+    # Framed editorial layout.
+    d.rounded_rectangle((54, 54, 1026, 1296), radius=34, outline=(222, 174, 96, 120), width=2)
+    d.line((100, 205, 980, 205), fill=(222, 174, 96, 105), width=2)
+    d.line((100, 1070, 980, 1070), fill=(222, 174, 96, 105), width=2)
+
+    # Header label and small ornamental marker.
+    small = find_font(30)
+    d.rounded_rectangle((100, 105, 480, 165), radius=25, fill=(225, 177, 103, 28), outline=(225, 177, 103, 145), width=2)
+    d.text((128, 116), "हिंदी कहानी  •  ORIGINAL", font=small, fill=gold)
+    d.ellipse((930, 119, 954, 143), fill=gold)
+    d.ellipse((938, 127, 946, 135), fill=(20, 25, 35, 255))
+
+    # Large title panel.
+    d.rounded_rectangle((88, 300, 992, 930), radius=30, fill=(3, 8, 18, 112), outline=(255, 255, 255, 25), width=2)
+    d.rounded_rectangle((120, 380, 132, 850), radius=6, fill=gold)
+
+    # Wrap and scale the Hindi title so it remains readable and never spills out.
+    title = re.sub(r"\\s+", " ", title).strip()
+    max_width = 770
+    chosen_font, lines = None, []
+    for size in (78, 72, 66, 60, 54, 48):
+        font = find_font(size)
+        trial, current = [], ""
+        for word in title.split():
+            candidate = (current + " " + word).strip()
+            if d.textbbox((0, 0), candidate, font=font)[2] <= max_width or not current:
+                current = candidate
+            else:
+                trial.append(current)
+                current = word
+        if current:
+            trial.append(current)
+        if len(trial) <= 5 and all(d.textbbox((0, 0), line, font=font)[2] <= max_width for line in trial):
+            chosen_font, lines = font, trial
+            break
+    if chosen_font is None:
+        chosen_font = find_font(46)
+        lines, current = [], ""
+        for word in title.split():
+            candidate = (current + " " + word).strip()
+            if d.textbbox((0, 0), candidate, font=chosen_font)[2] > max_width and current:
+                lines.append(current)
+                current = word
+            else:
+                current = candidate
+        if current:
+            lines.append(current)
+
+    line_heights = [d.textbbox((0, 0), line, font=chosen_font)[3] - d.textbbox((0, 0), line, font=chosen_font)[1] for line in lines]
+    total_h = sum(line_heights) + max(0, len(lines) - 1) * 28
+    y = 615 - total_h // 2
+    for line, line_h in zip(lines, line_heights):
+        d.text((175, y), line, font=chosen_font, fill=ivory, stroke_width=1, stroke_fill=(0, 0, 0, 120))
+        y += line_h + 28
+
+    # Reader invitation and visual footer.
+    d.text((112, 1000), "एक कहानी… जो देर तक याद रहे।", font=find_font(34), fill=muted)
+    d.text((112, 1120), "पढ़िए   •   महसूस कीजिए   •   सोचिए", font=find_font(27), fill=gold)
+
+    # Permanent portrait + copyright signature.
     watermark_path = ROOT / "assets" / "kapil-gangwar-watermark.jpg"
     if watermark_path.exists():
-        mark = Image.open(watermark_path).convert("RGB").resize((88, 88), Image.Resampling.LANCZOS).convert("RGBA")
-        mask = Image.new("L", (88, 88), 0)
-        ImageDraw.Draw(mask).ellipse((0, 0, 87, 87), fill=255)
-        img = img.convert("RGBA")
-        img.paste(mark, (870, 1155), mask)
-        d = ImageDraw.Draw(img)
+        mark = Image.open(watermark_path).convert("RGB").resize((82, 82), Image.Resampling.LANCZOS).convert("RGBA")
+        mask = Image.new("L", (82, 82), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, 81, 81), fill=255)
+        base.alpha_composite(Image.new("RGBA", (w, h), (0, 0, 0, 0)))
+        base.paste(mark, (850, 1150), mask)
+        d = ImageDraw.Draw(base)
         label = "© Kapil Gangwar"
-        label_font = find_font(23)
+        label_font = find_font(22)
         bbox = d.textbbox((0, 0), label, font=label_font)
         tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-        d.rounded_rectangle((650, 1176, 850, 1224), radius=18, fill=(8, 12, 20, 185), outline=(190, 150, 85, 180), width=1)
-        d.text((665, 1184), label, font=label_font, fill=(238, 226, 205, 255))
-        img = img.convert("RGB")
-    img.save(path,"JPEG",quality=92,optimize=True)
+        d.rounded_rectangle((575, 1164, 835, 1220), radius=24, fill=(5, 10, 19, 220), outline=(225, 177, 103, 180), width=2)
+        d.text((596, 1177), label, font=label_font, fill=(245, 235, 215, 255))
+
+    base.convert("RGB").save(path, "JPEG", quality=94, optimize=True)
 
 def publish_page(image_path, caption):
     page_id,token=os.getenv("FB_PAGE_ID"),os.getenv("FB_PAGE_ACCESS_TOKEN")
