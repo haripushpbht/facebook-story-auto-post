@@ -255,6 +255,78 @@ def create_cover(title, path):
 
     base.convert("RGB").save(path, "JPEG", quality=94, optimize=True)
 
+
+def create_story_slides(story, title, folder):
+    """Render the complete Hindi story as readable 4:5 upload-ready cards."""
+    chunks, current = [], []
+    for sentence in re.split(r'(?<=[।!?])\\s+', story.strip()):
+        part = sentence.split()
+        if current and len(current) + len(part) > 76:
+            chunks.append(" ".join(current))
+            current = []
+        current.extend(part)
+    if current:
+        chunks.append(" ".join(current))
+    if len(chunks) > 1 and len(chunks[-1].split()) < 25:
+        chunks[-2] += " " + chunks.pop()
+    total = len(chunks)
+
+    for index, paragraph in enumerate(chunks, start=1):
+        w, h = 1080, 1350
+        base = Image.new("RGB", (w, h))
+        px = base.load()
+        for y in range(h):
+            for x in range(w):
+                nx, ny = x / w, y / h
+                glow = max(0.0, 1.0 - (((nx - .82) / .9) ** 2 + ((ny - .12) / .7) ** 2) ** .5)
+                px[x, y] = (int(8 + 15 * glow), int(14 + 13 * glow), int(28 + 18 * glow))
+        d = ImageDraw.Draw(base)
+        gold, ivory, muted = (225,177,103), (248,245,236), (180,190,202)
+        d.rounded_rectangle((42,42,1038,1308), radius=30, outline=gold, width=2)
+        d.text((88,82), "हिंदी कहानी  •  ORIGINAL", font=find_font(27), fill=gold)
+        d.line((88,145,992,145), fill=gold, width=2)
+
+        header_font = find_font(34)
+        title_lines, line = [], ""
+        for word in title.split():
+            candidate = (line + " " + word).strip()
+            if d.textbbox((0,0), candidate, font=header_font)[2] <= 880 or not line:
+                line = candidate
+            else:
+                title_lines.append(line)
+                line = word
+        if line:
+            title_lines.append(line)
+        for j, item in enumerate(title_lines[:2]):
+            d.text((88,178+j*48), item, font=header_font, fill=ivory)
+
+        body_font = find_font(39)
+        lines, line = [], ""
+        for word in paragraph.split():
+            candidate = (line + " " + word).strip()
+            if d.textbbox((0,0), candidate, font=body_font)[2] <= 870 or not line:
+                line = candidate
+            else:
+                lines.append(line)
+                line = word
+        if line:
+            lines.append(line)
+
+        y = 315
+        for item in lines:
+            bb = d.textbbox((0,0), item, font=body_font)
+            line_h = bb[3] - bb[1]
+            if y + line_h > 1160:
+                raise RuntimeError(f"Story slide {index} text overflow.")
+            d.text((88,y), item, font=body_font, fill=ivory)
+            y += line_h + 22
+
+        d.line((88,1190,992,1190), fill=gold, width=2)
+        d.text((88,1220), "© Kapil Gangwar", font=find_font(25), fill=gold)
+        d.text((820,1220), f"{index:02d} / {total:02d}", font=find_font(25), fill=muted)
+        base.save(folder / f"story-page-{index:02d}.jpg", "JPEG", quality=94, optimize=True)
+
+
 def publish_page(image_path, caption):
     page_id,token=os.getenv("FB_PAGE_ID"),os.getenv("FB_PAGE_ACCESS_TOKEN")
     if not (page_id and token): return {"status":"draft_only","reason":"Page credentials नहीं हैं; personal profile पर posting का प्रयास नहीं किया।"}
@@ -276,6 +348,7 @@ def main():
     (folder/"seo-title.txt").write_text(data.get("seo_title", data["title"]),encoding="utf-8")
     (folder/"seo-keywords.txt").write_text("\n".join(data.get("seo_keywords", [])),encoding="utf-8")
     cover=folder/"story-cover.jpg"; create_cover(data["title"],cover)
+    create_story_slides(data["story"], data["title"], folder)
     publishing=publish_page(cover,data["caption"]+"\n\n"+" ".join(data["hashtags"]))
     metadata={k:v for k,v in data.items() if k!="story"}
     metadata.update({"created_at":now.isoformat(),"publishing":publishing})
