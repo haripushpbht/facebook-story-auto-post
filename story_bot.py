@@ -95,9 +95,30 @@ def generate_story():
     raise RuntimeError("चार प्रयासों के बाद कहानी गुणवत्ता जाँच विफल: " + last_error)
 
 def find_font(size):
-    for p in ["/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf","/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]:
-        if Path(p).exists(): return ImageFont.truetype(p, size)
-    return ImageFont.load_default()
+    # Prefer a real Devanagari font and use RAQM shaping for matras/conjuncts.
+    candidates = [
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-VF.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]
+    for p in candidates:
+        if Path(p).exists():
+            try:
+                return ImageFont.truetype(p, size, layout_engine=ImageFont.Layout.RAQM)
+            except Exception:
+                return ImageFont.truetype(p, size)
+    # Search package-installed font paths in case Ubuntu changes the exact filename.
+    for p in Path("/usr/share/fonts").rglob("*Devanagari*.ttf"):
+        try:
+            return ImageFont.truetype(str(p), size, layout_engine=ImageFont.Layout.RAQM)
+        except Exception:
+            try:
+                return ImageFont.truetype(str(p), size)
+            except Exception:
+                continue
+    raise RuntimeError("हिंदी फ़ॉन्ट नहीं मिला। fonts-noto-core इंस्टॉल होना आवश्यक है।")
 
 def create_cover(title, path):
     """Create a cinematic 4:5 editorial cover with a consistent creator signature."""
