@@ -2,9 +2,8 @@ name: Facebook Hindi Story Generator
 
 on:
   workflow_dispatch:
-  # Manual test successful होने के बाद ही schedule enable करें:
-  # schedule:
-  #   - cron: "0 15 * * *" # 20:30 IST daily
+  schedule:
+    - cron: "0 15 * * *" # रोज़ 20:30 IST
 
 permissions:
   contents: write
