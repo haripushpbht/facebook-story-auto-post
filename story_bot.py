@@ -259,7 +259,7 @@ def create_cover(title, path):
 def create_story_slides(story, title, folder):
     """Render the complete Hindi story as readable 4:5 upload-ready cards."""
     chunks, current = [], []
-    for sentence in re.split(r'(?<=[।!?])\\s+', story.strip()):
+    for sentence in re.split(r'(?<=[।!?])\s+', story.strip()):
         part = sentence.split()
         if current and len(current) + len(part) > 76:
             chunks.append(" ".join(current))
