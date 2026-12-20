@@ -1,0 +1,6 @@
+.env
+*.pyc
+__pycache__/
+token.json
+client_secrets.json
+facebook_output/
