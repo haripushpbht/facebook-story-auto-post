@@ -323,6 +323,16 @@ def create_story_slides(story, title, folder):
 
         d.line((88,1190,992,1190), fill=gold, width=2)
         d.text((88,1220), "© Kapil Gangwar", font=find_font(25), fill=gold)
+        # Small creator portrait mark on every story page, matching the cover identity.
+        watermark_path = ROOT / "assets" / "kapil-gangwar-watermark.jpg"
+        try:
+            if watermark_path.exists():
+                mark = Image.open(watermark_path).convert("RGB").resize((54,54), Image.Resampling.LANCZOS).convert("RGBA")
+                mask = Image.new("L", (54,54), 0)
+                ImageDraw.Draw(mask).ellipse((0,0,53,53), fill=255)
+                base.paste(mark, (900,1208), mask)
+        except (OSError, ValueError) as exc:
+            print(f"Story-page portrait watermark unavailable: {exc}")
         d.text((820,1220), f"{index:02d} / {total:02d}", font=find_font(25), fill=muted)
         base.save(folder / f"story-page-{index:02d}.jpg", "JPEG", quality=94, optimize=True)
 
