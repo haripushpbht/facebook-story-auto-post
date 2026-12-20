@@ -2,8 +2,6 @@ name: Facebook Hindi Story Generator
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 15 * * *" # रोज़ 20:30 IST
 
 permissions:
   contents: write
