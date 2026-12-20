@@ -159,18 +159,19 @@ def create_cover(title, path):
 
     # Permanent portrait + copyright signature.
     watermark_path = ROOT / "assets" / "kapil-gangwar-watermark.jpg"
-    if watermark_path.exists():
-        mark = Image.open(watermark_path).convert("RGB").resize((82, 82), Image.Resampling.LANCZOS).convert("RGBA")
-        mask = Image.new("L", (82, 82), 0)
-        ImageDraw.Draw(mask).ellipse((0, 0, 81, 81), fill=255)
-        base.paste(mark, (850, 1150), mask)
-        d = ImageDraw.Draw(base)
-        label = "© Kapil Gangwar"
-        label_font = find_font(22)
-        bbox = d.textbbox((0, 0), label, font=label_font)
-        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-        d.rounded_rectangle((575, 1164, 835, 1220), radius=24, fill=(5, 10, 19, 220), outline=(225, 177, 103, 180), width=2)
-        d.text((596, 1177), label, font=label_font, fill=(245, 235, 215, 255))
+    label = "© Kapil Gangwar"
+    label_font = find_font(22)
+    try:
+        if watermark_path.exists():
+            mark = Image.open(watermark_path).convert("RGB").resize((82, 82), Image.Resampling.LANCZOS).convert("RGBA")
+            mask = Image.new("L", (82, 82), 0)
+            ImageDraw.Draw(mask).ellipse((0, 0, 81, 81), fill=255)
+            base.paste(mark, (850, 1150), mask)
+    except (OSError, ValueError) as exc:
+        print(f"Watermark photo could not be loaded; using text-only signature: {exc}")
+    d = ImageDraw.Draw(base)
+    d.rounded_rectangle((575, 1164, 835, 1220), radius=24, fill=(5, 10, 19, 220), outline=(225, 177, 103, 180), width=2)
+    d.text((596, 1177), label, font=label_font, fill=(245, 235, 215, 255))
 
     base.convert("RGB").save(path, "JPEG", quality=94, optimize=True)
 
