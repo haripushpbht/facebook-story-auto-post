@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from google import genai
 from google.genai import types
 import requests
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
 OUT_ROOT = ROOT / "facebook_output"
@@ -22,9 +23,33 @@ def load_history():
 def word_count(s):
     return len(re.findall(r"\S+", s.strip()))
 
-def make_prompt(theme, history):
+def fetch_trending_topics():
+    """Read India's public Google Trends RSS; fail safely if unavailable."""
+    url = "https://trends.google.com/trending/rss?geo=IN"
+    try:
+        response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+        response.raise_for_status()
+        root = ET.fromstring(response.content)
+        topics = []
+        for item in root.findall(".//item"):
+            title = (item.findtext("title") or "").strip()
+            if title and title not in topics:
+                topics.append(title)
+            if len(topics) >= 12:
+                break
+        print(f"भारत के ट्रेंडिंग विषय मिले: {len(topics)}")
+        return topics
+    except Exception as exc:
+        print(f"Trending feed उपलब्ध नहीं; सामान्य विषयों से काम जारी: {exc}")
+        return []
+
+def make_prompt(theme, history, trends):
+    trend_context = "\\n".join(f"- {topic}" for topic in trends[:12]) or "इस समय कोई भरोसेमंद ट्रेंडिंग डेटा उपलब्ध नहीं है।"
     recent = "\n".join(f"- {x.get('title','')}: {x.get('plot','')}" for x in history[-15:])
     return f"""आप एक अनुभवी, मौलिक हिंदी कथा-लेखक हैं। आज की थीम: {theme}
+भारत के हालिया सार्वजनिक ट्रेंड संकेत (केवल प्रासंगिक हों तभी उपयोग करें):
+{trend_context}
+कहानी को किसी ट्रेंड में जबरदस्ती न ढालें। ट्रेंड का उपयोग केवल तभी करें जब वह कहानी के विषय से स्वाभाविक रूप से जुड़ता हो; अफवाह, भ्रामक दावा, राजनीतिक उकसावा या असत्यापित खबर को तथ्य की तरह न लिखें।
 हाल की कहानियों के शीर्षक/कथानक से पात्र, केंद्रीय संघर्ष, घटनाक्रम, ट्विस्ट और अंत दोहराना मना है:
 {recent or 'कोई पुरानी कहानी उपलब्ध नहीं।'}
 एक पूर्ण, साहित्यिक लेकिन सहज हिंदी कहानी लिखें। कहानी का लक्ष्य 550–600 हिंदी शब्द रखें। 450 से कम की कहानी स्वीकार्य नहीं होगी। कहानी को छोटा करके समाप्त न करें। प्रत्येक दृश्य, संवाद और उसके परिणाम को पूरा विकसित करें।
@@ -34,13 +59,15 @@ def make_prompt(theme, history):
 उत्तर देने से पहले केवल कहानी के शब्द गिनें (शीर्षक, कैप्शन और hashtags नहीं)। 550–600 शब्द पूरे होने तक कहानी को स्वाभाविक रूप से विस्तार दें। कहानी का अंत तभी लिखें जब मुख्य संघर्ष, मोड़ और परिणाम पूरी तरह विकसित हो जाएँ।
 नकली ऐतिहासिक तथ्य, घिसे-पिटे वाक्य, अनावश्यक हिंसा या कॉपी की हुई शैली नहीं।
 शीर्षक विशिष्ट हो। कैप्शन 1-2 वाक्य का हो और अंत में सहज चर्चा-प्रश्न हो। 3 से 5 प्रासंगिक hashtags दें।
-केवल वैध JSON लौटाएँ: {{"title":"...","story":"...","caption":"...","hashtags":["#..."],"plot_summary":"कथानक का 2 वाक्य सार"}}"""
+SEO के लिए seo_title (स्पष्ट, आकर्षक, कहानी से सटीक मेल), seo_keywords (5-8 छोटे खोज-वाक्यांशों की सूची) भी दें। लोकप्रिय शब्द केवल तभी जोड़ें जब कहानी से सचमुच संबंधित हों; keyword stuffing न करें।
+केवल वैध JSON लौटाएँ: {{"title":"...","story":"...","caption":"...","hashtags":["#..."],"seo_title":"...","seo_keywords":["..."],"plot_summary":"कथानक का 2 वाक्य सार"}}"""
 
 def generate_story():
     key = os.getenv("GEMINI_API_KEY")
     if not key: raise RuntimeError("GEMINI_API_KEY repository secret सेट नहीं है।")
     client = genai.Client(api_key=key)
     history = load_history()
+    trends = fetch_trending_topics()
     last_error = "अज्ञात गुणवत्ता त्रुटि"
     for story_attempt in range(5):
         theme = random.choice(THEMES)
@@ -49,7 +76,7 @@ def generate_story():
         for api_attempt in range(4):
             try:
                 response = client.models.generate_content(
-                    model=MODEL, contents=make_prompt(theme, history),
+                    model=MODEL, contents=make_prompt(theme, history, trends),
                     config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.9, max_output_tokens=8192))
                 break
             except Exception as api_error:
@@ -89,7 +116,7 @@ def generate_story():
             similarity = max([SequenceMatcher(None, story.lower(), x.get("story","").lower()).ratio() for x in history[-20:]] or [0])
             if similarity > 0.58: raise ValueError(f"पुरानी कहानी से समानता अधिक ({similarity:.2f})")
             if not isinstance(data.get("hashtags"), list) or not data["hashtags"]: raise ValueError("हैशटैग अनुपस्थित")
-            data.update({"word_count":wc, "theme":theme})
+            data.update({"word_count":wc, "theme":theme, "trend_topics_checked":trends[:12]})
             return data
         except Exception as e: last_error = str(e)
     raise RuntimeError("चार प्रयासों के बाद कहानी गुणवत्ता जाँच विफल: " + last_error)
@@ -246,6 +273,8 @@ def main():
     (folder/"story.md").write_text("# "+data["title"]+"\n\n"+data["story"]+"\n",encoding="utf-8")
     (folder/"caption.txt").write_text(data["caption"],encoding="utf-8")
     (folder/"hashtags.txt").write_text(" ".join(data["hashtags"]),encoding="utf-8")
+    (folder/"seo-title.txt").write_text(data.get("seo_title", data["title"]),encoding="utf-8")
+    (folder/"seo-keywords.txt").write_text("\\n".join(data.get("seo_keywords", [])),encoding="utf-8")
     cover=folder/"story-cover.jpg"; create_cover(data["title"],cover)
     publishing=publish_page(cover,data["caption"]+"\n\n"+" ".join(data["hashtags"]))
     metadata={k:v for k,v in data.items() if k!="story"}
