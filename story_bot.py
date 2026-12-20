@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 OUT_ROOT = ROOT / "facebook_output"
 HISTORY_FILE = ROOT / "story_history.json"
 TZ = ZoneInfo("Asia/Kolkata")
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 THEMES = ["रहस्य और मानवीय रिश्ते", "संघर्ष से आत्मसम्मान", "परिवार और त्याग", "ऐतिहासिक प्रेरक कथा", "गाँव का अनकहा सच", "मनोवैज्ञानिक सस्पेंस", "दोस्ती और विश्वास", "नैतिक दुविधा", "आम आदमी का असाधारण निर्णय"]
 
 def load_history():
