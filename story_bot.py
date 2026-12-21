@@ -348,6 +348,72 @@ def publish_page(image_path, caption):
     if not r.ok: return {"status":"publish_failed","http_status":r.status_code,"error":payload}
     return {"status":"published_to_page","response":payload}
 
+def send_telegram_package(folder, data, cover):
+    """Deliver the complete story package and all image cards to the configured Telegram chat."""
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+    if not token or not chat_id:
+        return {"status": "not_configured", "reason": "Telegram bot token or chat ID secret is missing."}
+
+    api = f"https://api.telegram.org/bot{token}"
+    def check(response, action):
+        try:
+            payload = response.json()
+        except Exception:
+            payload = {"description": response.text[:300]}
+        if not response.ok or not payload.get("ok", False):
+            raise RuntimeError(f"Telegram {action} failed (HTTP {response.status_code}): {payload.get('description', 'Unknown error')}")
+        return payload
+
+    # Telegram text messages have a 4096-character limit. Split only at paragraph/word boundaries.
+    seo_title = data.get("seo_title", data["title"])
+    keywords = ", ".join(data.get("seo_keywords", []))
+    hashtags = " ".join(data.get("hashtags", []))
+    intro = (
+        f"📚 {data['title']}\n\n"
+        f"SEO शीर्षक: {seo_title}\n"
+        f"SEO कीवर्ड: {keywords}\n"
+        f"कैप्शन: {data.get('caption', '')}\n"
+        f"हैशटैग: {hashtags}\n\n"
+        "पूरी कहानी:\n"
+    )
+    full_text = intro + data["story"]
+    chunks, current = [], ""
+    for paragraph in full_text.split("\n"):
+        candidate = (current + "\n" + paragraph).strip()
+        while len(candidate) > 3500:
+            room = 3500 - len(current) - (1 if current else 0)
+            if room <= 0:
+                chunks.append(current)
+                current = ""
+                room = 3500
+            cut = candidate.rfind(" ", 0, room + 1)
+            if cut < 1:
+                cut = room
+            chunks.append(candidate[:cut].strip())
+            candidate = candidate[cut:].strip()
+            current = ""
+        current = candidate
+    if current:
+        chunks.append(current)
+
+    for chunk in chunks:
+        check(requests.post(f"{api}/sendMessage", data={"chat_id": chat_id, "text": chunk}, timeout=45), "sendMessage")
+
+    images = [cover] + sorted(folder.glob("story-page-*.jpg"))
+    for index, image_path in enumerate(images):
+        caption = "कहानी का कवर" if index == 0 else f"कहानी पृष्ठ {index} / {len(images)-1}  •  © Kapil Gangwar"
+        with open(image_path, "rb") as photo:
+            response = requests.post(
+                f"{api}/sendPhoto",
+                data={"chat_id": chat_id, "caption": caption},
+                files={"photo": (image_path.name, photo, "image/jpeg")},
+                timeout=60,
+            )
+        check(response, "sendPhoto")
+    return {"status": "sent", "text_messages": len(chunks), "images": len(images)}
+
+
 def main():
     data=generate_story(); now=datetime.now(TZ)
     folder=OUT_ROOT/now.strftime("%Y-%m-%d_%H-%M-%S_IST"); folder.mkdir(parents=True,exist_ok=True)
@@ -360,10 +426,11 @@ def main():
     cover=folder/"story-cover.jpg"; create_cover(data["title"],cover)
     create_story_slides(data["story"], data["title"], folder)
     publishing=publish_page(cover,data["caption"]+"\n\n"+" ".join(data["hashtags"]))
+    telegram=send_telegram_package(folder,data,cover)
     metadata={k:v for k,v in data.items() if k!="story"}
-    metadata.update({"created_at":now.isoformat(),"publishing":publishing})
+    metadata.update({"created_at":now.isoformat(),"publishing":publishing,"telegram_delivery":telegram})
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
     history=load_history(); history.append({"title":data["title"],"plot":data.get("plot_summary",""),"story":data["story"]})
     HISTORY_FILE.write_text(json.dumps(history[-100:],ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({"output":str(folder),"word_count":data["word_count"],"publishing":publishing},ensure_ascii=False))
+    print(json.dumps({"output":str(folder),"word_count":data["word_count"],"publishing":publishing,"telegram_delivery":telegram},ensure_ascii=False))
 if __name__=="__main__": main()
