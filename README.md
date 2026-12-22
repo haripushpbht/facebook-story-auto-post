@@ -39,7 +39,7 @@ Repository → Settings → Secrets and variables → Actions:
 - Gemini का उपयोग केवल कहानी लिखने के लिए है; इसकी free quota और उपलब्धता खाते/model पर निर्भर करती है। Text API विफल होने पर built-in offline कहानी fallback है।
 - Images के लिए paid Gemini Image API अब इस्तेमाल नहीं होती। Wikimedia Commons की उपलब्धता/लाइसेंस हर तस्वीर के अनुसार अलग होंगे; स्रोत और लाइसेंस metadata preview के साथ रखा जाएगा। Commons उपलब्ध न होने पर स्थानीय illustration बनेगी।
 - अभी full motion video generation नहीं है: तस्वीरों/स्थानीय illustrations पर smooth camera motion है। असली AI-generated moving characters/action clips के लिए अतिरिक्त video-generation model/API और संभावित खर्च चाहिए।
-- कहानी और visuals AI-generated हैं; प्रकाशित करने से पहले quality, factual accuracy और rights जाँचें।
+- कहानी AI-generated हो सकती है; visuals Wikimedia Commons से लिए जा सकते हैं या Pillow से स्थानीय रूप से बनाए जाते हैं। प्रकाशित करने से पहले image credits, license और quality जाँचें।
 
 ## Facebook story workflow
 
