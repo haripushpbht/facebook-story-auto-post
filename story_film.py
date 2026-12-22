@@ -18,7 +18,7 @@ def run(cmd):
     subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
 def offline_story_package():
-    """Deterministic no-text-API fallback; image generation still uses the configured image API."""
+    """Deterministic Hindi story fallback that requires no text-generation API."""
     scenes = [
         {"narration":"बरसों से सूखे पड़े गाँव के पुराने कुएँ के पास हर शाम एक छोटी लड़की दीपक जलाती थी। लोग उसे मीरा कहते और समझते कि वह किसी अंधविश्वास में डूबी है। एक दिन शहर से लौटा अर्जुन उस दीपक को बुझाने पहुँचा। उसे लगा कि गाँव की बेकार परंपराएँ खत्म करनी चाहिए। लेकिन मीरा ने बस इतना कहा—आज रात पानी लौटेगा, अगर कोई सच सुनने को तैयार हुआ।","image_prompt":"A young Indian girl lighting a small oil lamp beside an ancient dry village well at dusk, a young man arriving in the background, cinematic wide shot."},
         {"narration":"अर्जुन के पिता कभी इसी गाँव के सरपंच थे। उनके समय में कुएँ का पानी अचानक सूख गया था और फिर लोगों ने एक-दूसरे पर दोष लगाना शुरू कर दिया। अर्जुन को याद था कि पिता इस विषय पर कभी बात नहीं करते थे। मीरा ने उसे कुएँ की दीवार पर उकेरी एक पुरानी तारीख दिखाई। वह तारीख उसी रात की थी, जब अर्जुन की माँ गाँव छोड़कर चली गई थीं।","image_prompt":"Close cinematic view of a weathered date carved into an old stone well, the young man studying it with a troubled expression."},
@@ -317,7 +317,7 @@ def main():
         audio_path = audio_dir / f"scene-{index:02d}.mp3"
         clip_path = clips_dir / f"scene-{index:02d}.mp4"
         prompt = data.get("character_bible", "") + "\nScene action: " + scene["image_prompt"]
-        print(f"Scene {index}/{len(data['scenes'])}: AI visual")
+        print(f"Scene {index}/{len(data['scenes'])}: free visual search / local illustration")
         generate_image(prompt, image_path)
         run_voice(scene["narration"], audio_path)
         render_scene(image_path, audio_path, clip_path)
