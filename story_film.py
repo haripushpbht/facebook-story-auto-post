@@ -228,10 +228,10 @@ def run_voice(text, path):
                 else:
                     print(f"{voice} उपलब्ध नहीं; अगली हिंदी आवाज़ आजमाई जाएगी।")
 
-    detail = "\\n".join(failures[-6:])
+    detail = "\n".join(failures[-6:])
     raise RuntimeError(
         "सभी हिंदी TTS प्रयास विफल रहे। वीडियो रोक दिया गया है; "
-        "कोई अधूरा वीडियो अपलोड नहीं होगा। अंतिम त्रुटियाँ:\\n" + detail
+        "कोई अधूरा वीडियो अपलोड नहीं होगा। अंतिम त्रुटियाँ:\n" + detail
     )
 
 def ffprobe_duration(path):
