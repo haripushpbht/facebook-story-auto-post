@@ -241,15 +241,54 @@ def ffprobe_duration(path):
     )
     return float(result.stdout.strip())
 
-def render_scene(image_path, audio_path, output_path):
-    font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+def _srt_time(seconds):
+    millis = max(0, int(round(seconds * 1000)))
+    hours, rem = divmod(millis, 3600000)
+    minutes, rem = divmod(rem, 60000)
+    secs, ms = divmod(rem, 1000)
+    return f"{hours:02}:{minutes:02}:{secs:02},{ms:03}"
+
+def make_scene_subtitles(narration, audio_path, subtitle_path):
+    """Create timed Hindi phrase captions, synced proportionally to scene narration."""
+    duration = ffprobe_duration(audio_path)
+    words = narration.split()
+    chunks, current = [], []
+    for word in words:
+        current.append(word)
+        # Keep each caption short enough to read on a 16:9 screen.
+        if len(current) >= 8 or re.search(r"[।!?]$", word):
+            chunks.append(" ".join(current))
+            current = []
+    if current:
+        chunks.append(" ".join(current))
+    total_words = max(1, sum(len(x.split()) for x in chunks))
+    elapsed, entries = 0.0, []
+    for index, chunk in enumerate(chunks, 1):
+        span = duration * len(chunk.split()) / total_words
+        start = elapsed
+        end = duration if index == len(chunks) else min(duration, elapsed + span)
+        entries.append(f"{index}\\n{_srt_time(start)} --> {_srt_time(end)}\\n{chunk}\\n")
+        elapsed = end
+    subtitle_path.write_text("\\n".join(entries), encoding="utf-8-sig")
+
+def render_scene(image_path, audio_path, subtitle_path, output_path):
+    # Noto Devanagari captions: bold, warm gold, dark translucent panel and clear outline.
+    subtitle_filter = (
+        f"subtitles=filename='{subtitle_path.as_posix()}':"
+        "force_style='FontName=Noto Sans Devanagari,FontSize=27,"
+        "Bold=1,PrimaryColour=&H0000D7FF,OutlineColour=&H00101010,"
+        "BackColour=&H99000000,BorderStyle=3,Outline=2,Shadow=1,"
+        "Alignment=2,MarginL=70,MarginR=70,MarginV=42'"
+    )
     vf = (
         f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
         f"crop={WIDTH}:{HEIGHT},"
         f"zoompan=z='min(zoom+0.00035,1.10)':"
         f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
         f"d=1:s={WIDTH}x{HEIGHT}:fps={FPS},"
-        f"drawtext=fontfile={font}:text='© Kapil Gangwar':fontcolor=white@0.78:"
+        + subtitle_filter + ","
+        "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:"
+        "text='© Kapil Gangwar':fontcolor=white@0.78:"
         "fontsize=21:x=w-tw-30:y=h-th-24:box=1:boxcolor=black@0.25:boxborderw=7"
     )
     run([
@@ -355,11 +394,14 @@ def main():
         image_path = images_dir / f"scene-{index:02d}.png"
         audio_path = audio_dir / f"scene-{index:02d}.mp3"
         clip_path = clips_dir / f"scene-{index:02d}.mp4"
+        subtitle_path = folder / "subtitles" / f"scene-{index:02d}.srt"
+        subtitle_path.parent.mkdir(parents=True, exist_ok=True)
         prompt = data.get("character_bible", "") + "\nScene action: " + scene["image_prompt"]
         print(f"Scene {index}/{len(data['scenes'])}: free visual search / local illustration")
         generate_image(prompt, image_path)
         run_voice(scene["narration"], audio_path)
-        render_scene(image_path, audio_path, clip_path)
+        make_scene_subtitles(scene["narration"], audio_path, subtitle_path)
+        render_scene(image_path, audio_path, subtitle_path, clip_path)
 
     concat_file = folder / "concat.txt"
     concat_file.write_text("".join(f"file '{p.resolve()}'\n" for p in sorted(clips_dir.glob("scene-*.mp4"))), encoding="utf-8")
