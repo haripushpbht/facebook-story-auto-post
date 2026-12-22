@@ -1,25 +1,46 @@
-# Facebook Hindi Story Automation
+# Facebook + AI Cinematic Hindi Story Film
 
-यह repository GitHub Actions पर हिंदी कहानी, 4:5 cover और पूरी कहानी के upload-ready 4:5 image cards बनाती है। पहला परीक्षण Actions में Run workflow से करें; दैनिक schedule बंद है।
+यह repository दो अलग manual workflows देती है:
+- **Facebook Hindi Story Generator**: कहानी और Facebook image cards बनाता है।
+- **AI Cinematic Hindi Story Film**: 8–12 मिनट के लक्ष्य वाली हिंदी cinematic कहानी, AI visuals, पुरुष हिंदी narration, MP4 और YouTube metadata बनाता है।
 
-## सीमाएँ
-- मौजूदा अकाउंट Personal Profile + Professional Mode है। सामान्य Meta Graph API Page publishing endpoint personal profile पर पोस्ट करने के लिए नहीं है। Page credentials न होने पर सिस्टम केवल कहानी/कवर का draft artifact बनाएगा।
-- अलग Facebook Page और वैध Meta publishing permissions/token होने पर FB_PAGE_ID और FB_PAGE_ACCESS_TOKEN secrets जोड़कर Page publishing का वैकल्पिक प्रयास किया जा सकता है। असफलता metadata में दर्ज होगी।
-- Browser bot, Selenium, password/cookie automation या अनधिकृत तरीका नहीं है।
-- Gemini API की free quota/availability Google की मौजूदा शर्तों पर निर्भर है।
+## Cinematic Story Film
 
-## Setup
-1. Repository Settings → Secrets and variables → Actions → New repository secret खोलें।
-2. GEMINI_API_KEY नाम से Gemini key जोड़ें। Key को code या chat में न डालें।
-3. वैकल्पिक Page publishing के लिए FB_PAGE_ID और FB_PAGE_ACCESS_TOKEN जोड़ें। Personal profile credentials न डालें।
-4. Actions → Facebook Hindi Story Generator → Run workflow चलाएँ।
-5. Run पूरा होने पर Artifacts से facebook-story ZIP लें। इसमें story.txt, story.md, story-cover.jpg, story-page-01.jpg आदि (पूरी कहानी के क्रमवार image cards), caption.txt, hashtags.txt, SEO files और metadata.json होंगे। Facebook पर लिखित कहानी को copy-paste करने के बजाय सभी story-page images को एक photo album/carousel की तरह चुनकर upload करें; अंत में Share दबाएँ।
+GitHub → Actions → **AI Cinematic Hindi Story Film** → Run workflow.
+Visibility चुनें:
+- `unlisted` (default): लिंक वाले लोग देख सकते हैं।
+- `private`: केवल आप।
+- `public`: सीधे सार्वजनिक।
 
-## Schedule
-पहला manual run सफल होने और output की जाँच के बाद .github/workflows/facebook-story.yml में schedule की commented lines uncomment करें। 0 15 * * * UTC = भारत में रोज़ 20:30 IST.
+यह workflow schedule पर नहीं चलता; हर run आपको manually शुरू करना होगा।
 
-## Quality
-Generator 450–650 शब्द, शीर्षक, अनुच्छेद, विराम-चिह्न, hashtags और पिछली 20 कहानियों से approximate similarity जाँचता है। पिछली 100 कहानियों का history commit होता है। AI checks पूर्ण संपादकीय गारंटी नहीं हैं; पोस्ट करने से पहले पढ़ें।
+### आवश्यक GitHub Secrets
 
-## खर्च
-GitHub Actions public repositories में सामान्यतः free allowance के भीतर चल सकता है, लेकिन usage limits बदल सकती हैं। Gemini API quota/charges अलग लागू हो सकते हैं।
+Repository → Settings → Secrets and variables → Actions:
+
+1. `GEMINI_API_KEY`: मौजूदा Gemini API key.
+2. `YOUTUBE_TOKEN_JSON`: YouTube upload अनुमति वाला OAuth `token.json` का पूरा JSON content. इसे chat, issue या public repo में न डालें; केवल GitHub Secret में रखें। यदि पुराना token केवल दूसरी scope के लिए बना था या refresh token नहीं है, तो YouTube upload के लिए नया OAuth consent/token लेना होगा।
+
+यदि YouTube secret मौजूद नहीं है तो MP4 और thumbnail फिर भी artifact में बनेंगे; upload step सुरक्षित रूप से skip होगा।
+
+### वीडियो कैसे बनेगा
+
+- Gemini 1050–1350 शब्दों की हिंदी कहानी और 12–14 scene descriptions बनाता है।
+- Gemini image model हर scene के लिए 16:9 cinematic still बनाता है।
+- Edge TTS की `hi-IN-MadhurNeural` पुरुष आवाज़ narration करती है।
+- FFmpeg हर still पर धीमा cinematic camera movement लगाकर scenes जोड़ता है।
+- वीडियो पर छोटा `© Kapil Gangwar` watermark रहता है; कहानी का text स्क्रीन पर नहीं दिखता।
+- Thumbnail, narration, metadata और MP4 artifact में मिलेंगे।
+
+### लागत और सीमाएँ
+
+- GitHub Actions public repo के सामान्य usage limits के भीतर रह सकता है; usage limits/runner availability बदल सकती है।
+- Edge TTS एक online speech endpoint है; availability और usage limits की गारंटी नहीं।
+- Gemini text/image API की कीमत और free quota model तथा खाते के अनुसार बदलती है। **Image generation को पूरी तरह मुफ्त मानकर नहीं चलना चाहिए**; पहले एक test run की लागत/usage जाँचें।
+- AI image calls 12–14 scenes के लिए होंगी। यदि image model की API key पर quota/billing उपलब्ध नहीं है, workflow वहीं fail होगा।
+- अभी full motion video generation नहीं है: AI still images पर smooth camera motion है। असली AI-generated moving characters/action clips के लिए अतिरिक्त video-generation model/API और संभावित खर्च चाहिए।
+- कहानी और visuals AI-generated हैं; प्रकाशित करने से पहले quality, factual accuracy और rights जाँचें।
+
+## Facebook story workflow
+
+Facebook workflow अभी भी manual है और अलग है। Personal Profile पर Graph API से auto-posting नहीं की जाती। Page publishing के लिए वैध Page token चाहिए।
