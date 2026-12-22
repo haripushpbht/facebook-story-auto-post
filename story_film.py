@@ -18,6 +18,31 @@ WIDTH, HEIGHT, FPS = 1280, 720, 24
 def run(cmd):
     subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
+def offline_story_package():
+    """Deterministic no-text-API fallback; image generation still uses the configured image API."""
+    scenes = [
+        {"narration":"बरसों से सूखे पड़े गाँव के पुराने कुएँ के पास हर शाम एक छोटी लड़की दीपक जलाती थी। लोग उसे मीरा कहते और समझते कि वह किसी अंधविश्वास में डूबी है। एक दिन शहर से लौटा अर्जुन उस दीपक को बुझाने पहुँचा। उसे लगा कि गाँव की बेकार परंपराएँ खत्म करनी चाहिए। लेकिन मीरा ने बस इतना कहा—आज रात पानी लौटेगा, अगर कोई सच सुनने को तैयार हुआ।","image_prompt":"A young Indian girl lighting a small oil lamp beside an ancient dry village well at dusk, a young man arriving in the background, cinematic wide shot."},
+        {"narration":"अर्जुन के पिता कभी इसी गाँव के सरपंच थे। उनके समय में कुएँ का पानी अचानक सूख गया था और फिर लोगों ने एक-दूसरे पर दोष लगाना शुरू कर दिया। अर्जुन को याद था कि पिता इस विषय पर कभी बात नहीं करते थे। मीरा ने उसे कुएँ की दीवार पर उकेरी एक पुरानी तारीख दिखाई। वह तारीख उसी रात की थी, जब अर्जुन की माँ गाँव छोड़कर चली गई थीं।","image_prompt":"Close cinematic view of a weathered date carved into an old stone well, the young man studying it with a troubled expression."},
+        {"narration":"मीरा ने बताया कि उसकी दादी कुएँ की रखवाली करती थीं। उनके अनुसार कुआँ सूखा नहीं था; पहाड़ी से आने वाली छोटी जलधारा को किसी ने मिट्टी और पत्थरों से रोक दिया था। गाँव वालों ने बरसों पहले उस रास्ते को बंद कर दिया, क्योंकि वहाँ से गुजरती जमीन को लेकर झगड़ा था। अर्जुन ने बात को कहानी समझा, पर तारीख और निशान उसके मन में अटक गए।","image_prompt":"An elderly Indian woman explaining an old village water channel story to two young people in a humble courtyard, emotional cinematic lighting."},
+        {"narration":"अगली सुबह अर्जुन पुराने नक्शे लेकर पहाड़ी की ओर निकला। मीरा भी उसके साथ चली। झाड़ियों के बीच उन्हें पत्थरों की एक लंबी कतार मिली, जिस पर काई जमी थी। कुछ पत्थरों पर उसके पिता के पुराने औजार का निशान था। अर्जुन का भरोसा डगमगाया। क्या उसके परिवार ने ही गाँव का पानी रोका था? तभी ऊपर से मिट्टी खिसकी और एक संकरा रास्ता दिखाई दिया।","image_prompt":"Two Indian villagers discovering a moss-covered stone barrier on a green hillside, old map in hand, dramatic natural light."},
+        {"narration":"रास्ते के भीतर उन्हें लोहे का जंग लगा फाटक मिला। उसे खोलने पर पानी की हल्की आवाज सुनाई दी। लेकिन फाटक के सामने भारी चट्टान अटकी थी। अर्जुन ने अकेले हटाने की कोशिश की, पर वह नहीं हिली। मीरा ने गाँव के लोगों को बुलाने का सुझाव दिया। अर्जुन डर रहा था कि सच सामने आने पर लोग उसके पिता को दोष देंगे, फिर भी उसने पहली बार मदद माँगने का फैसला किया।","image_prompt":"A rusty iron water gate blocked by a massive boulder inside a narrow hillside channel, two young Indians trying to move it."},
+        {"narration":"गाँव के बुजुर्ग पहले नाराज़ हुए, फिर एक वृद्ध महिला ने आगे बढ़कर बताया कि बरसों पहले उसने अर्जुन की माँ को इस जलधारा को बचाने की कोशिश करते देखा था। झगड़े के डर से किसी ने उनका साथ नहीं दिया। अर्जुन को समझ आया कि माँ गाँव से भागी नहीं थीं; उन्हें चुप करा दिया गया था। लोगों ने मिलकर चट्टान हटाई और फाटक धीरे-धीरे खुलने लगा।","image_prompt":"A village gathering around an elderly woman speaking bravely, young man listening in shock, emotional Indian rural drama scene."},
+        {"narration":"पहाड़ी से पानी की पतली धारा नीचे उतरने लगी। बच्चे खुशी से उसके पीछे दौड़े, पर मीरा ने सबको सावधान किया कि रास्ता साफ और सुरक्षित रखना होगा। अर्जुन ने पिता की पुरानी डायरी गाँव के सामने रख दी, जिसमें जलधारा मोड़ने का आदेश और बाद में पछतावे के शब्द लिखे थे। उसने अपने परिवार की गलती छिपाने के बजाय उसे स्वीकार किया और कुएँ की मरम्मत की जिम्मेदारी ली।","image_prompt":"Fresh clear water beginning to flow from a hillside channel as village children watch with joy, cinematic sunlight and realistic detail."},
+        {"narration":"कुछ सप्ताह बाद कुएँ में पानी लौट आया। गाँव ने जलधारा की देखभाल के लिए साझा समिति बनाई और हर घर से एक सदस्य चुना। मीरा ने उस शाम भी दीपक जलाया, मगर अब वह अकेली नहीं थी। अर्जुन ने पूछा कि उसे कैसे यकीन था कि पानी लौटेगा। मीरा मुस्कराई—मुझे पानी का नहीं, लोगों के सच का इंतज़ार था। दीपक की लौ कुएँ के पानी में चमक उठी।","image_prompt":"The restored village well filled with water at sunset, the girl lighting a lamp with villagers gathered peacefully, hopeful cinematic finale."}
+    ]
+    narration = "\\n\\n".join(s["narration"] for s in scenes)
+    words = len(re.findall(r"\\S+", narration))
+    return {
+        "title":"कुएँ का आखिरी दीपक",
+        "seo_title":"कुएँ का आखिरी दीपक | एक भावुक हिंदी सिनेमाई कहानी",
+        "description":"एक गाँव, सूखा कुआँ और हर शाम जलता एक छोटा दीपक। जब अर्जुन एक पुराने रहस्य की तलाश करता है, तो उसे अपने परिवार और पूरे गाँव के अतीत का सच मिलता है। यह कहानी साहस, जिम्मेदारी और सच स्वीकार करने की ताकत पर आधारित है।\\n\\n© Kapil Gangwar",
+        "tags":["Hindi Story","Emotional Story","Cinematic Hindi Kahani","Village Story","Moral Story","Bhakti Sur"],
+        "character_bible":"अर्जुन: 28 वर्षीय भारतीय पुरुष, गेहुँआ रंग, छोटे काले बाल, हल्की दाढ़ी, साधारण गहरे नीले कुर्ते और भूरे जैकेट में। मीरा: 12 वर्षीय भारतीय लड़की, गेहुँआ रंग, लंबे काले बालों की दो चोटियाँ, हल्का पीला कुर्ता और लाल दुपट्टा। सभी दृश्यों में रूप और कपड़े समान रखें।",
+        "thumbnail_prompt":"A young Indian girl holding a glowing oil lamp beside a restored ancient village well, a young man in the background, emotional cinematic mystery, no text.",
+        "scenes":scenes,
+        "word_count":words
+    }
+
 def make_film_package(client):
     prompt = """आप एक मौलिक हिंदी सिनेमाई कहानीकार, पटकथा लेखक और दृश्य निर्देशक हैं।
 एक पूरी, भावनात्मक और मनोरंजक हिंदी कहानी बनाइए जिसे लगभग 5 मिनट की फिल्म में बदला जा सके।
@@ -33,23 +58,36 @@ YouTube के लिए आकर्षक लेकिन सटीक seo_tit
 केवल valid JSON लौटाएँ, इस structure में:
 {"title":"...","seo_title":"...","description":"...","tags":["..."],"character_bible":"...","thumbnail_prompt":"...","scenes":[{"narration":"...","image_prompt":"..."}]}
 कुल narration 550-650 शब्द और scenes 8-10 हों।""".strip()
-    response = client.models.generate_content(
-        model=TEXT_MODEL, contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.9, max_output_tokens=16000)
-    )
-    data = json.loads(response.text)
-    scenes = data.get("scenes", [])
-    narration = "\n\n".join(s.get("narration", "").strip() for s in scenes)
-    words = len(re.findall(r"\S+", narration))
-    if not 8 <= len(scenes) <= 10:
-        raise RuntimeError(f"Gemini ने {len(scenes)} scenes दिए; 8-10 आवश्यक हैं।")
-    if not 500 <= words <= 700:
-        raise RuntimeError(f"कहानी {words} शब्द की है; 500-700 आवश्यक हैं।")
-    for i, scene in enumerate(scenes, 1):
-        if not scene.get("narration") or not scene.get("image_prompt"):
-            raise RuntimeError(f"Scene {i} में narration या image prompt अनुपस्थित है।")
-    data["word_count"] = words
-    return data
+    for attempt in range(4):
+        try:
+            response = client.models.generate_content(
+                model=TEXT_MODEL, contents=prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.9, max_output_tokens=16000)
+            )
+            data = json.loads(response.text)
+            scenes = data.get("scenes", [])
+            narration = "\\n\\n".join(s.get("narration", "").strip() for s in scenes)
+            words = len(re.findall(r"\\S+", narration))
+            if not 8 <= len(scenes) <= 10:
+                raise RuntimeError(f"Gemini ने {len(scenes)} scenes दिए; 8-10 आवश्यक हैं।")
+            if not 500 <= words <= 700:
+                raise RuntimeError(f"कहानी {words} शब्द की है; 500-700 आवश्यक हैं।")
+            for i, scene in enumerate(scenes, 1):
+                if not scene.get("narration") or not scene.get("image_prompt"):
+                    raise RuntimeError(f"Scene {i} में narration या image prompt अनुपस्थित है।")
+            data["word_count"] = words
+            print(f"कहानी Gemini से तैयार: {words} शब्द")
+            return data
+        except Exception as exc:
+            code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+            if code not in (429, 500, 502, 503, 504):
+                raise
+            if attempt < 3:
+                wait = 10 * (2 ** attempt)
+                print(f"Gemini अस्थायी रूप से व्यस्त (HTTP {code}); {wait} सेकंड बाद पुनः प्रयास {attempt + 2}/4...")
+                time.sleep(wait)
+    print("Gemini text सेवा लगातार व्यस्त है; built-in offline Hindi story fallback इस्तेमाल होगी।")
+    return offline_story_package()
 
 def generate_image(client, prompt, path):
     full_prompt = (
