@@ -34,7 +34,7 @@ def offline_story_package():
     return {
         "title":"कुएँ का आखिरी दीपक",
         "seo_title":"कुएँ का आखिरी दीपक | एक भावुक हिंदी सिनेमाई कहानी",
-        "description":"एक गाँव, सूखा कुआँ और हर शाम जलता एक छोटा दीपक। जब अर्जुन एक पुराने रहस्य की तलाश करता है, तो उसे अपने परिवार और पूरे गाँव के अतीत का सच मिलता है। यह कहानी साहस, जिम्मेदारी और सच स्वीकार करने की ताकत पर आधारित है।\n\n© Kapil Gangwar",
+        "description":"एक गाँव, सूखा कुआँ और हर शाम जलता एक छोटा दीपक। जब अर्जुन एक पुराने रहस्य की तलाश करता है, तो उसे अपने परिवार और पूरे गाँव के अतीत का सच मिलता है। यह कहानी साहस, जिम्मेदारी और सच स्वीकार करने की ताकत पर आधारित है।\n\n© Bhakti Sur",
         "tags":["Hindi Story","Emotional Story","Cinematic Hindi Kahani","Village Story","Moral Story","Bhakti Sur"],
         "character_bible":"अर्जुन: 28 वर्षीय भारतीय पुरुष, गेहुँआ रंग, छोटे काले बाल, हल्की दाढ़ी, साधारण गहरे नीले कुर्ते और भूरे जैकेट में। मीरा: 12 वर्षीय भारतीय लड़की, गेहुँआ रंग, लंबे काले बालों की दो चोटियाँ, हल्का पीला कुर्ता और लाल दुपट्टा। सभी दृश्यों में रूप और कपड़े समान रखें।",
         "thumbnail_prompt":"A young Indian girl holding a glowing oil lamp beside a restored ancient village well, a young man in the background, emotional cinematic mystery, no text.",
@@ -44,7 +44,7 @@ def offline_story_package():
 
 def make_film_package(client):
     prompt = """आप एक मौलिक हिंदी सिनेमाई कहानीकार, पटकथा लेखक और दृश्य निर्देशक हैं।
-एक पूरी, भावनात्मक और मनोरंजक हिंदी कहानी बनाइए जिसे लगभग 5 मिनट की फिल्म में बदला जा सके।
+केवल मौलिक भक्ति-प्रधान devotional stories लिखें: श्रीकृष्ण, शिव, राम, हनुमान, देवी, संतों, भक्तों, मंदिर-सेवा, करुणा, नाम-स्मरण और श्रद्धा पर। सामान्य गैर-भक्ति कहानियाँ बिल्कुल नहीं। हर बार नया पात्र, संघर्ष, स्थान और भावनात्मक मोड़ हो। कहानी को शास्त्रों की प्रमाणित घटना बताकर झूठे तथ्य न गढ़ें। कथावाचन गंभीर, गहरा, शांत और अनुभवी वृद्ध कथावाचक जैसा हो। हर scene में स्पष्ट पात्र, क्रिया, स्थान, समय, वस्तुएँ और वातावरण दें ताकि उसे आसानी से visualize किया जा सके। एक पूरी, भावनात्मक और मनोरंजक हिंदी कहानी बनाइए जिसे लगभग 5 मिनट की फिल्म में बदला जा सके।
 कहानी की narration कुल 550 से 650 हिंदी शब्दों की हो। 8 से 10 क्रमवार scenes बनाइए।
 हर scene में लगभग 55 से 85 शब्द की बोलने योग्य हिंदी narration हो। सभी narration को जोड़ने पर कहानी का पूरा घटनाक्रम बने।
 शुरुआत के पहले 15 सेकंड में मजबूत hook, फिर पात्र/दुनिया, संघर्ष, बढ़ता तनाव, स्वाभाविक twist और संतोषजनक अंत हो।
@@ -189,7 +189,7 @@ def generate_image(prompt, path):
     return source
 
 async def make_voice(text, path, voice):
-    communicate = edge_tts.Communicate(text=text, voice=voice, rate="-4%", pitch="-2Hz")
+    communicate = edge_tts.Communicate(text=text, voice=voice, rate="-12%", pitch="-6Hz")
     # A stalled/closed Edge TTS websocket must not hang the whole GitHub runner.
     await asyncio.wait_for(communicate.save(str(path)), timeout=75)
 
@@ -201,7 +201,7 @@ def run_voice(text, path):
     """
     configured = VOICE.strip() or "hi-IN-MadhurNeural"
     voices = []
-    for voice in (configured, "hi-IN-SwaraNeural", "hi-IN-MadhurNeural"):
+    for voice in (configured, "hi-IN-MadhurNeural"):
         if voice not in voices:
             voices.append(voice)
 
@@ -288,7 +288,7 @@ def render_scene(image_path, audio_path, subtitle_path, output_path):
         f"d=1:s={WIDTH}x{HEIGHT}:fps={FPS},"
         + subtitle_filter + ","
         "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:"
-        "text='© Kapil Gangwar':fontcolor=white@0.78:"
+        "text='© Bhakti Sur':fontcolor=white@0.78:"
         "fontsize=21:x=w-tw-30:y=h-th-24:box=1:boxcolor=black@0.25:boxborderw=7"
     )
     run([
@@ -322,7 +322,7 @@ def make_thumbnail(image_path, title, out_path):
     for item in lines[:3]:
         d.text((55, y), item, font=font, fill=(255, 248, 230, 255), stroke_width=2, stroke_fill=(0,0,0,220))
         y += 66
-    d.text((1040, 680), "© Kapil Gangwar", font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 20), fill=(255,255,255,230), anchor="rs")
+    d.text((1040, 680), "© Bhakti Sur", font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 20), fill=(255,255,255,230), anchor="rs")
     im.convert("RGB").save(out_path, quality=93)
 
 def upload_youtube(video_path, data, thumbnail_path, visibility):
@@ -350,7 +350,7 @@ def upload_youtube(video_path, data, thumbnail_path, visibility):
     body = {
         "snippet": {
             "title": data.get("seo_title") or data["title"],
-            "description": data.get("description", "") + "\n\n© Kapil Gangwar" + credit_text,
+            "description": data.get("description", "") + "\n\n© Bhakti Sur" + credit_text,
             "tags": data.get("tags", [])[:15],
             "categoryId": "22",
             "defaultLanguage": "hi"
