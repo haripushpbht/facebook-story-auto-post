@@ -19,7 +19,7 @@ Visibility चुनें:
 Repository → Settings → Secrets and variables → Actions:
 
 1. `GEMINI_API_KEY`: मौजूदा Gemini API key.
-2. `YOUTUBE_TOKEN_JSON`: YouTube upload अनुमति वाला OAuth `token.json` का पूरा JSON content. इसे chat, issue या public repo में न डालें; केवल GitHub Secret में रखें। यदि पुराना token केवल दूसरी scope के लिए बना था या refresh token नहीं है, तो YouTube upload के लिए नया OAuth consent/token लेना होगा।
+2. `YOUTUBE_TOKEN_JSON`: Bhakti Sur के लिए पहले से बने OAuth `token.json` का पूरा JSON content. पिछली सेटअप जानकारी के अनुसार यह फ़ाइल `C:\\Users\\Dell\\Documents\\bhakti-sur-auto-post-main\\token.json` में बनी थी। इसे Notepad में खोलकर पूरा JSON केवल इस repository के GitHub Secret में डालें। इसमें `refresh_token` होना चाहिए और `scopes` में `https://www.googleapis.com/auth/youtube.upload` होना चाहिए। यदि इनमें से कुछ नहीं है, तो उसी Bhakti Sur Google account से YouTube upload scope के साथ नया OAuth consent/token बनाना होगा। **Token को ChatGPT, GitHub issue, code file या public repository में कभी न भेजें।**
 
 यदि YouTube secret मौजूद नहीं है तो MP4 और thumbnail फिर भी artifact में बनेंगे; upload step सुरक्षित रूप से skip होगा।
 
