@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 OUT_ROOT = ROOT / "story_film_output"
 TZ = ZoneInfo("Asia/Kolkata")
 TEXT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-lite-image")
 VOICE = os.getenv("TTS_VOICE", "hi-IN-MadhurNeural")
 WIDTH, HEIGHT, FPS = 1280, 720, 24
 
@@ -120,6 +120,7 @@ def make_thumbnail(image_path, title, out_path):
     d = ImageDraw.Draw(overlay)
     d.rectangle((0, 470, 1280, 720), fill=(0, 0, 0, 155))
     im = Image.alpha_composite(im.convert("RGBA"), overlay)
+    d = ImageDraw.Draw(im)
     font_path = "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"
     if not Path(font_path).exists():
         font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
