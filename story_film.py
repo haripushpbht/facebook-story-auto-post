@@ -30,8 +30,8 @@ def offline_story_package():
         {"narration":"पहाड़ी से पानी की पतली धारा नीचे उतरने लगी। बच्चे खुशी से उसके पीछे दौड़े, पर मीरा ने सबको सावधान किया कि रास्ता साफ और सुरक्षित रखना होगा। अर्जुन ने पिता की पुरानी डायरी गाँव के सामने रख दी, जिसमें जलधारा मोड़ने का आदेश और बाद में पछतावे के शब्द लिखे थे। उसने अपने परिवार की गलती छिपाने के बजाय उसे स्वीकार किया और कुएँ की मरम्मत की जिम्मेदारी ली।","image_prompt":"Fresh clear water beginning to flow from a hillside channel as village children watch with joy, cinematic sunlight and realistic detail."},
         {"narration":"कुछ सप्ताह बाद कुएँ में पानी लौट आया। गाँव ने जलधारा की देखभाल के लिए साझा समिति बनाई और हर घर से एक सदस्य चुना। मीरा ने उस शाम भी दीपक जलाया, मगर अब वह अकेली नहीं थी। अर्जुन ने पूछा कि उसे कैसे यकीन था कि पानी लौटेगा। मीरा मुस्कराई—मुझे पानी का नहीं, लोगों के सच का इंतज़ार था। दीपक की लौ कुएँ के पानी में चमक उठी।","image_prompt":"The restored village well filled with water at sunset, the girl lighting a lamp with villagers gathered peacefully, hopeful cinematic finale."}
     ]
-    narration = "\\n\\n".join(s["narration"] for s in scenes)
-    words = len(re.findall(r"\\S+", narration))
+    narration = "\n\n".join(s["narration"] for s in scenes)
+    words = len(re.findall(r"\S+", narration))
     return {
         "title":"कुएँ का आखिरी दीपक",
         "seo_title":"कुएँ का आखिरी दीपक | एक भावुक हिंदी सिनेमाई कहानी",
@@ -66,8 +66,8 @@ YouTube के लिए आकर्षक लेकिन सटीक seo_tit
             )
             data = json.loads(response.text)
             scenes = data.get("scenes", [])
-            narration = "\\n\\n".join(s.get("narration", "").strip() for s in scenes)
-            words = len(re.findall(r"\\S+", narration))
+            narration = "\n\n".join(s.get("narration", "").strip() for s in scenes)
+            words = len(re.findall(r"\S+", narration))
             if not 8 <= len(scenes) <= 10:
                 raise RuntimeError(f"Gemini ने {len(scenes)} scenes दिए; 8-10 आवश्यक हैं।")
             if not 500 <= words <= 700:
