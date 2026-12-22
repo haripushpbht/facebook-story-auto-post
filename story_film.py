@@ -11,7 +11,6 @@ ROOT = Path(__file__).resolve().parent
 OUT_ROOT = ROOT / "story_film_output"
 TZ = ZoneInfo("Asia/Kolkata")
 TEXT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-lite-image")
 VOICE = os.getenv("TTS_VOICE", "hi-IN-MadhurNeural")
 WIDTH, HEIGHT, FPS = 1280, 720, 24
 
@@ -89,35 +88,105 @@ YouTube के लिए आकर्षक लेकिन सटीक seo_tit
     print("Gemini text सेवा लगातार व्यस्त है; built-in offline Hindi story fallback इस्तेमाल होगी।")
     return offline_story_package()
 
-def generate_image(client, prompt, path):
-    full_prompt = (
-        "Create one premium cinematic still frame for a realistic Indian feature film. "
-        "Photorealistic live-action, widescreen 16:9, rich but natural color grading, "
-        "detailed environment, expressive faces, believable anatomy, cinematic lens and lighting. "
-        "No text, no letters, no subtitles, no logos, no watermark, no split screen, no collage. "
-        + prompt
-    )
-    last = None
-    for attempt in range(4):
-        try:
-            response = client.models.generate_content(
-                model=IMAGE_MODEL, contents=full_prompt,
-                config=types.GenerateContentConfig(
-                    response_modalities=["TEXT", "IMAGE"],
-                    image_config=types.ImageConfig(aspect_ratio="16:9")
-                )
-            )
-            for part in response.parts:
-                if getattr(part, "inline_data", None) is not None:
-                    part.as_image().save(path)
-                    return
-            raise RuntimeError("Image model ने image output नहीं दिया।")
-        except Exception as exc:
-            last = exc
-            if attempt == 3:
-                break
-            time.sleep(8 * (attempt + 1))
-    raise RuntimeError(f"AI image generation विफल: {last}")
+IMAGE_SOURCES = []
+
+def make_local_cinematic_visual(prompt, path):
+    """Offline fallback: create a clean, text-free illustrated cinematic frame with Pillow."""
+    import hashlib
+    w, h = WIDTH, HEIGHT
+    digest = hashlib.sha256(prompt.encode("utf-8")).digest()
+    sky_top = (18 + digest[0] % 24, 30 + digest[1] % 30, 52 + digest[2] % 35)
+    sky_bottom = (190 + digest[3] % 35, 105 + digest[4] % 35, 65 + digest[5] % 35)
+    im = Image.new("RGB", (w, h))
+    px = im.load()
+    for y in range(h):
+        t = y / max(1, h - 1)
+        col = tuple(int(sky_top[i] * (1-t) + sky_bottom[i] * t) for i in range(3))
+        for x in range(w):
+            px[x, y] = col
+    d = ImageDraw.Draw(im, "RGBA")
+    # distant hills and foreground
+    d.polygon([(0,470),(180,330),(360,450),(560,300),(790,455),(1010,325),(1280,460),(1280,720),(0,720)], fill=(23,42,43,255))
+    d.polygon([(0,550),(230,430),(430,560),(690,410),(930,555),(1120,435),(1280,540),(1280,720),(0,720)], fill=(17,32,32,255))
+    # warm cinematic sun / moon
+    d.ellipse((930,105,1090,265), fill=(255,205,130,220))
+    # village huts
+    for x in (90, 260, 1080):
+        d.rectangle((x,485,x+125,590), fill=(55,39,31,255))
+        d.polygon([(x-18,490),(x+62,420),(x+143,490)], fill=(35,28,26,255))
+        d.rectangle((x+48,525,x+78,590), fill=(17,20,22,255))
+    # central well
+    d.ellipse((500,535,790,625), fill=(105,100,86,255), outline=(190,166,126,255), width=8)
+    d.rectangle((520,575,770,665), fill=(78,76,68,255), outline=(174,151,117,255), width=7)
+    d.ellipse((520,540,770,600), fill=(20,31,37,255), outline=(191,165,125,255), width=8)
+    # two human silhouettes
+    for x, scale in ((420,1.0),(830,0.88)):
+        head=int(22*scale); body=int(105*scale)
+        d.ellipse((x-head, 390-head, x+head, 390+head), fill=(18,19,22,255))
+        d.polygon([(x-34*scale,420),(x+34*scale,420),(x+48*scale,420+body),(x-48*scale,420+body)], fill=(20,22,25,255))
+    # subtle vignette
+    vignette = Image.new("L", (w,h), 0)
+    vd = ImageDraw.Draw(vignette)
+    vd.ellipse((-220,-160,w+220,h+220), fill=220)
+    vignette = Image.eval(vignette, lambda v: 255-v)
+    dark = Image.new("RGB",(w,h),(0,0,0))
+    im = Image.composite(dark, im, vignette)
+    im.save(path, quality=92)
+    return {"provider":"local-pillow-fallback","license":"locally generated procedural illustration"}
+
+def generate_image(prompt, path):
+    """Use free Wikimedia Commons images; fall back to a locally rendered visual. No paid image API."""
+    import requests
+    import re
+    words = re.findall(r"[A-Za-z]{3,}", prompt)
+    stop = {"the","and","with","from","into","young","indian","cinematic","realistic","detail","lighting","wide","shot","scene","film","still","background"}
+    keywords = []
+    for word in words:
+        low = word.lower()
+        if low not in stop and low not in keywords:
+            keywords.append(low)
+        if len(keywords) >= 5:
+            break
+    query = " ".join(keywords) or "Indian village"
+    api = "https://commons.wikimedia.org/w/api.php"
+    headers = {"User-Agent":"KapilStoryFilm/1.0 (educational story-video project)"}
+    try:
+        response = requests.get(api, params={
+            "action":"query", "generator":"search", "gsrsearch":query,
+            "gsrnamespace":6, "gsrlimit":12, "prop":"imageinfo",
+            "iiprop":"url|extmetadata", "iiurlwidth":1280, "format":"json"
+        }, headers=headers, timeout=25)
+        response.raise_for_status()
+        pages = response.json().get("query", {}).get("pages", {})
+        candidates = sorted(pages.values(), key=lambda p: p.get("index", 999))
+        for page in candidates:
+            info = (page.get("imageinfo") or [{}])[0]
+            url = info.get("thumburl") or info.get("url")
+            if not url:
+                continue
+            img_response = requests.get(url, headers=headers, timeout=35)
+            img_response.raise_for_status()
+            from io import BytesIO
+            im = Image.open(BytesIO(img_response.content)).convert("RGB")
+            im = ImageOps.fit(im, (WIDTH, HEIGHT), method=Image.Resampling.LANCZOS)
+            im.save(path, quality=93)
+            meta = info.get("extmetadata", {})
+            source = {
+                "provider":"Wikimedia Commons",
+                "title":page.get("title",""),
+                "url":info.get("descriptionurl",""),
+                "license":(meta.get("LicenseShortName") or {}).get("value","License not specified in metadata"),
+                "artist":(meta.get("Artist") or {}).get("value","")
+            }
+            IMAGE_SOURCES.append(source)
+            print(f"Commons visual selected: {page.get('title','image')}")
+            return source
+    except Exception as exc:
+        print(f"Wikimedia Commons unavailable for this scene; local visual fallback: {exc}")
+    source = make_local_cinematic_visual(prompt, path)
+    IMAGE_SOURCES.append(source)
+    print("स्थानीय offline cinematic illustration तैयार")
+    return source
 
 async def make_voice(text, path):
     communicate = edge_tts.Communicate(text=text, voice=VOICE, rate="-4%", pitch="-2Hz")
@@ -239,7 +308,7 @@ def main():
         clip_path = clips_dir / f"scene-{index:02d}.mp4"
         prompt = data.get("character_bible", "") + "\nScene action: " + scene["image_prompt"]
         print(f"Scene {index}/{len(data['scenes'])}: AI visual")
-        generate_image(client, prompt, image_path)
+        generate_image(prompt, image_path)
         run_voice(scene["narration"], audio_path)
         render_scene(image_path, audio_path, clip_path)
 
@@ -260,7 +329,7 @@ def main():
     metadata = {
         "created_at": now.isoformat(), "title": data["title"], "word_count": data["word_count"],
         "scene_count": len(data["scenes"]), "duration_seconds": round(duration, 2),
-        "image_model": IMAGE_MODEL, "voice": VOICE, "youtube_upload": upload
+        "image_source": "Wikimedia Commons with local Pillow fallback", "image_sources": IMAGE_SOURCES, "voice": VOICE, "youtube_upload": upload
     }
     (folder / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(metadata, ensure_ascii=False))
