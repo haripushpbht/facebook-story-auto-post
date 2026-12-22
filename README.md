@@ -37,7 +37,7 @@ Repository → Settings → Secrets and variables → Actions:
 - GitHub Actions public repo के सामान्य usage limits के भीतर रह सकता है; usage limits/runner availability बदल सकती है।
 - Edge TTS एक online speech endpoint है; availability और usage limits की गारंटी नहीं।
 - Gemini text/image API की कीमत और free quota model तथा खाते के अनुसार बदलती है। **Image generation को पूरी तरह मुफ्त मानकर नहीं चलना चाहिए**; पहले एक test run की लागत/usage जाँचें।
-- AI image calls 12–14 scenes के लिए होंगी। यदि image model की API key पर quota/billing उपलब्ध नहीं है, workflow वहीं fail होगा।
+- AI image calls 12–14 scenes के लिए होंगी। Google की प्रकाशित pricing में Gemini 3.1 Flash-Lite Image का 1K output लगभग $0.034/image दिखाया गया है; 12–14 images लगभग $0.41–$0.48 (करीब ₹35–₹45, विनिमय दर/कर अलग) हो सकती हैं। वास्तविक दर अपने API billing page पर जाँचें। यदि image model की API key पर quota/billing उपलब्ध नहीं है, workflow वहीं fail होगा।
 - अभी full motion video generation नहीं है: AI still images पर smooth camera motion है। असली AI-generated moving characters/action clips के लिए अतिरिक्त video-generation model/API और संभावित खर्च चाहिए।
 - कहानी और visuals AI-generated हैं; प्रकाशित करने से पहले quality, factual accuracy और rights जाँचें।
 
