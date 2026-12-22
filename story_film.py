@@ -259,10 +259,20 @@ def upload_youtube(video_path, data, thumbnail_path, visibility):
     scopes = ["https://www.googleapis.com/auth/youtube.upload"]
     credentials = Credentials.from_authorized_user_info(json.loads(raw), scopes=scopes)
     youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
+    credits = []
+    seen = set()
+    for source in IMAGE_SOURCES:
+        if source.get("provider") == "Wikimedia Commons" and source.get("url") and source["url"] not in seen:
+            seen.add(source["url"])
+            credits.append(
+                f'{source.get("title", "Wikimedia Commons image")} | {source.get("artist", "Author not listed")} | '
+                f'{source.get("license", "License details unavailable")} | {source["url"]}'
+            )
+    credit_text = "\n\nImage credits (Wikimedia Commons):\n" + "\n".join(credits) if credits else ""
     body = {
         "snippet": {
             "title": data.get("seo_title") or data["title"],
-            "description": data.get("description", "") + "\n\n© Kapil Gangwar",
+            "description": data.get("description", "") + "\n\n© Kapil Gangwar" + credit_text,
             "tags": data.get("tags", [])[:15],
             "categoryId": "22",
             "defaultLanguage": "hi"
