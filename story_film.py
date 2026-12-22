@@ -141,6 +141,8 @@ def make_thumbnail(image_path, title, out_path):
     im.convert("RGB").save(out_path, quality=93)
 
 def upload_youtube(video_path, data, thumbnail_path, visibility):
+    if os.getenv("YOUTUBE_UPLOAD_ENABLED", "false").lower() != "true":
+        return {"status": "preview_only", "reason": "YouTube upload जानबूझकर बंद है; पहले वीडियो की समीक्षा करें।"}
     raw = os.getenv("YOUTUBE_TOKEN_JSON")
     if not raw:
         return {"status": "not_configured", "reason": "YOUTUBE_TOKEN_JSON GitHub secret अभी नहीं जोड़ा गया।"}
