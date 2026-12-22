@@ -30,12 +30,12 @@ def offline_story_package():
         {"narration":"कुछ दिनों बाद पुजारी ने माधव से पूछा—उस रात तुम्हें डर नहीं लगा? माधव बोला—डर तो लगा था, महाराज, पर सेवा का संकल्प उससे बड़ा था। मुझे किसी चमत्कार की चाह नहीं थी। मैं बस अपने ठाकुर के घर का अँधेरा नहीं देख सकता था। पुजारी ने उन हाथों को प्रणाम किया जिन पर मिट्टी, श्रम और भक्ति के निशान थे।","image_prompt":"An elderly temple priest respectfully bowing to the clay-stained hands of a grey-bearded potter in a peaceful Vrindavan temple courtyard, morning golden light."},
         {"narration":"दीपावली की रात मंदिर की सीढ़ियों पर हजारों दीपक जले। पुजारी ने सबसे पहले वही छोटा दीपक जलाया जो माधव ने आँधी वाली रात देहरी पर रखा था। माधव पीछे खड़ा चुपचाप देखता रहा। उसकी आँखों में शांति थी। उसे अनुभव हुआ कि सच्ची भक्ति केवल माँगने में नहीं, प्रेम से अपना छोटा-सा कर्तव्य निभाते रहने में भी है।","image_prompt":"Diwali evening at a traditional Vrindavan Krishna temple with rows of clay diyas glowing on stone steps, elderly potter watching peacefully among villagers, cinematic wide shot."}
     ]
-    narration = "\\n\\n".join(s["narration"] for s in scenes)
-    words = len(re.findall(r"\\S+", narration))
+    narration = "\n\n".join(s["narration"] for s in scenes)
+    words = len(re.findall(r"\S+", narration))
     return {
         "title":"माधव का आखिरी दीपक",
         "seo_title":"माधव का आखिरी दीपक | हृदय छू लेने वाली कृष्ण भक्ति कथा",
-        "description":"वृंदावन के एक वृद्ध कुम्हार की सेवा और कृष्ण-भक्ति की मौलिक कथा। आँधी, अँधेरी मंदिर-सीढ़ियाँ और एक छोटा-सा दीपक—सच्ची श्रद्धा का अर्थ क्या है?\\n\\n© Bhakti Sur",
+        "description":"वृंदावन के एक वृद्ध कुम्हार की सेवा और कृष्ण-भक्ति की मौलिक कथा। आँधी, अँधेरी मंदिर-सीढ़ियाँ और एक छोटा-सा दीपक—सच्ची श्रद्धा का अर्थ क्या है?\n\n© Bhakti Sur",
         "tags":["Bhakti Sur","Krishna Bhakti","Vrindavan Story","Devotional Hindi Story","Bhakti Kahani","Shri Krishna"],
         "character_bible":"माधव: लगभग 70 वर्षीय दुबला-पतला भारतीय कुम्हार, सफेद-धूसर दाढ़ी, शांत झुर्रियों वाला चेहरा, क्रीम धोती और हल्की भूरी शॉल। पुजारी: लगभग 55 वर्षीय भारतीय पुरुष, माथे पर तिलक, सफेद धोती और केसरिया अंगवस्त्र। हर दृश्य में रूप और वस्त्र समान रहें।",
         "thumbnail_prompt":"An elderly grey-bearded Indian potter holding a glowing clay diya at the steps of an ancient Vrindavan Krishna temple during a storm, emotional photorealistic devotional cinema, no text.",
