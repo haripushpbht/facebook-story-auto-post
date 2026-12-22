@@ -2,7 +2,7 @@
 
 यह repository दो अलग manual workflows देती है:
 - **Facebook Hindi Story Generator**: कहानी और Facebook image cards बनाता है।
-- **AI Cinematic Hindi Story Film**: 8–12 मिनट के लक्ष्य वाली हिंदी cinematic कहानी, AI visuals, पुरुष हिंदी narration, MP4 और YouTube metadata बनाता है।
+- **AI Cinematic Hindi Story Film**: लगभग 5 मिनट की हिंदी cinematic कहानी, AI visuals, पुरुष हिंदी narration, MP4 और YouTube metadata बनाता है।
 
 ## Cinematic Story Film
 
@@ -25,7 +25,7 @@ Repository → Settings → Secrets and variables → Actions:
 
 ### वीडियो कैसे बनेगा
 
-- Gemini 1050–1350 शब्दों की हिंदी कहानी और 12–14 scene descriptions बनाता है।
+- Gemini लगभग 550–650 शब्दों की हिंदी कहानी और 8–10 scene descriptions बनाता है।
 - Gemini image model हर scene के लिए 16:9 cinematic still बनाता है।
 - Edge TTS की `hi-IN-MadhurNeural` पुरुष आवाज़ narration करती है।
 - FFmpeg हर still पर धीमा cinematic camera movement लगाकर scenes जोड़ता है।
@@ -37,10 +37,17 @@ Repository → Settings → Secrets and variables → Actions:
 - GitHub Actions public repo के सामान्य usage limits के भीतर रह सकता है; usage limits/runner availability बदल सकती है।
 - Edge TTS एक online speech endpoint है; availability और usage limits की गारंटी नहीं।
 - Gemini text/image API की कीमत और free quota model तथा खाते के अनुसार बदलती है। **Image generation को पूरी तरह मुफ्त मानकर नहीं चलना चाहिए**; पहले एक test run की लागत/usage जाँचें।
-- AI image calls 12–14 scenes के लिए होंगी। Google की प्रकाशित pricing में Gemini 3.1 Flash-Lite Image का 1K output लगभग $0.034/image दिखाया गया है; 12–14 images लगभग $0.41–$0.48 (करीब ₹35–₹45, विनिमय दर/कर अलग) हो सकती हैं। वास्तविक दर अपने API billing page पर जाँचें। यदि image model की API key पर quota/billing उपलब्ध नहीं है, workflow वहीं fail होगा।
+- AI image calls 8–10 scenes के लिए होंगी। Google की प्रकाशित pricing में Gemini 3.1 Flash-Lite Image का 1K output लगभग $0.034/image दिखाया गया है; 12–14 images लगभग $0.41–$0.48 (करीब ₹35–₹45, विनिमय दर/कर अलग) हो सकती हैं। वास्तविक दर अपने API billing page पर जाँचें। यदि image model की API key पर quota/billing उपलब्ध नहीं है, workflow वहीं fail होगा।
 - अभी full motion video generation नहीं है: AI still images पर smooth camera motion है। असली AI-generated moving characters/action clips के लिए अतिरिक्त video-generation model/API और संभावित खर्च चाहिए।
 - कहानी और visuals AI-generated हैं; प्रकाशित करने से पहले quality, factual accuracy और rights जाँचें।
 
 ## Facebook story workflow
 
 Facebook workflow अभी भी manual है और अलग है। Personal Profile पर Graph API से auto-posting नहीं की जाती। Page publishing के लिए वैध Page token चाहिए।
+
+
+### Cloud storage cleanup
+
+- Preview mode (`upload_to_youtube=false`) में review के लिए केवल एक GitHub Actions artifact रखा जाता है, जिसकी retention 1 दिन है; उसे डाउनलोड कर लेने के बाद GitHub उसे स्वतः हटा देगा।
+- Upload mode (`upload_to_youtube=true`) में अलग video artifact नहीं बनाया जाता। Upload process पूरा होने के बाद workflow runner पर generated MP4, images, audio, clips और temporary files हटाता है।
+- Cleanup step `always()` पर चलता है, इसलिए failure पर भी runner की generated files हटती हैं। GitHub-hosted runner ephemeral है और job समाप्त होने पर उसका बाकी local disk भी नष्ट हो जाता है। Workflow logs troubleshooting के लिए GitHub retention policy के अनुसार रहेंगे।
