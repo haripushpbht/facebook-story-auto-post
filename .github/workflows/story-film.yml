@@ -71,4 +71,3 @@ jobs:
         if: always()
         run: |
           rm -rf story_film_output
-          rm -rf ~/.cache/pip
