@@ -34,7 +34,7 @@ def offline_story_package():
     return {
         "title":"कुएँ का आखिरी दीपक",
         "seo_title":"कुएँ का आखिरी दीपक | एक भावुक हिंदी सिनेमाई कहानी",
-        "description":"एक गाँव, सूखा कुआँ और हर शाम जलता एक छोटा दीपक। जब अर्जुन एक पुराने रहस्य की तलाश करता है, तो उसे अपने परिवार और पूरे गाँव के अतीत का सच मिलता है। यह कहानी साहस, जिम्मेदारी और सच स्वीकार करने की ताकत पर आधारित है।\\n\\n© Kapil Gangwar",
+        "description":"एक गाँव, सूखा कुआँ और हर शाम जलता एक छोटा दीपक। जब अर्जुन एक पुराने रहस्य की तलाश करता है, तो उसे अपने परिवार और पूरे गाँव के अतीत का सच मिलता है। यह कहानी साहस, जिम्मेदारी और सच स्वीकार करने की ताकत पर आधारित है।\n\n© Kapil Gangwar",
         "tags":["Hindi Story","Emotional Story","Cinematic Hindi Kahani","Village Story","Moral Story","Bhakti Sur"],
         "character_bible":"अर्जुन: 28 वर्षीय भारतीय पुरुष, गेहुँआ रंग, छोटे काले बाल, हल्की दाढ़ी, साधारण गहरे नीले कुर्ते और भूरे जैकेट में। मीरा: 12 वर्षीय भारतीय लड़की, गेहुँआ रंग, लंबे काले बालों की दो चोटियाँ, हल्का पीला कुर्ता और लाल दुपट्टा। सभी दृश्यों में रूप और कपड़े समान रखें।",
         "thumbnail_prompt":"A young Indian girl holding a glowing oil lamp beside a restored ancient village well, a young man in the background, emotional cinematic mystery, no text.",
@@ -267,9 +267,9 @@ def make_scene_subtitles(narration, audio_path, subtitle_path):
         span = duration * len(chunk.split()) / total_words
         start = elapsed
         end = duration if index == len(chunks) else min(duration, elapsed + span)
-        entries.append(f"{index}\\n{_srt_time(start)} --> {_srt_time(end)}\\n{chunk}\\n")
+        entries.append(f"{index}\n{_srt_time(start)} --> {_srt_time(end)}\n{chunk}\n")
         elapsed = end
-    subtitle_path.write_text("\\n".join(entries), encoding="utf-8-sig")
+    subtitle_path.write_text("\n".join(entries), encoding="utf-8-sig")
 
 def render_scene(image_path, audio_path, subtitle_path, output_path):
     # Noto Devanagari captions: bold, warm gold, dark translucent panel and clear outline.
