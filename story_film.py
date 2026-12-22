@@ -110,15 +110,18 @@ def make_local_cinematic_visual(prompt, path):
     d.polygon([(0,550),(230,430),(430,560),(690,410),(930,555),(1120,435),(1280,540),(1280,720),(0,720)], fill=(17,32,32,255))
     # warm cinematic sun / moon
     d.ellipse((930,105,1090,265), fill=(255,205,130,220))
-    # village huts
-    for x in (90, 260, 1080):
-        d.rectangle((x,485,x+125,590), fill=(55,39,31,255))
-        d.polygon([(x-18,490),(x+62,420),(x+143,490)], fill=(35,28,26,255))
-        d.rectangle((x+48,525,x+78,590), fill=(17,20,22,255))
-    # central well
-    d.ellipse((500,535,790,625), fill=(105,100,86,255), outline=(190,166,126,255), width=8)
-    d.rectangle((520,575,770,665), fill=(78,76,68,255), outline=(174,151,117,255), width=7)
-    d.ellipse((520,540,770,600), fill=(20,31,37,255), outline=(191,165,125,255), width=8)
+    # distant village homes
+    for x in (90, 1080):
+        d.rectangle((x,500,x+125,600), fill=(55,39,31,255))
+        d.polygon([(x-18,505),(x+62,430),(x+143,505)], fill=(35,28,26,255))
+    # central devotional temple with shikhara, entrance and glowing diya
+    d.rectangle((455,455,825,690), fill=(116,91,68,255), outline=(205,174,128,255), width=7)
+    d.polygon([(430,470),(640,300),(850,470)], fill=(83,59,49,255), outline=(205,174,128,255))
+    d.polygon([(565,390),(640,245),(715,390)], fill=(104,72,54,255), outline=(211,177,125,255))
+    d.rectangle((595,545,685,690), fill=(24,20,22,255))
+    d.ellipse((620,510,660,550), fill=(255,190,85,245))
+    d.line((640,500,640,535), fill=(255,230,165,255), width=5)
+    d.polygon([(500,690),(780,690),(850,720),(430,720)], fill=(76,65,55,255))
     # two human silhouettes
     for x, scale in ((420,1.0),(830,0.88)):
         head=int(22*scale); body=int(105*scale)
