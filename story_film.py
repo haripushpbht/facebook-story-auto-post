@@ -188,12 +188,51 @@ def generate_image(prompt, path):
     print("स्थानीय offline cinematic illustration तैयार")
     return source
 
-async def make_voice(text, path):
-    communicate = edge_tts.Communicate(text=text, voice=VOICE, rate="-4%", pitch="-2Hz")
-    await communicate.save(str(path))
+async def make_voice(text, path, voice):
+    communicate = edge_tts.Communicate(text=text, voice=voice, rate="-4%", pitch="-2Hz")
+    # A stalled/closed Edge TTS websocket must not hang the whole GitHub runner.
+    await asyncio.wait_for(communicate.save(str(path)), timeout=75)
 
 def run_voice(text, path):
-    asyncio.run(make_voice(text, path))
+    """Retry transient Edge TTS failures, then try a second Hindi voice.
+
+    Never substitute silent audio: if every voice fails, stop the film so an
+    incomplete or narration-free video can never reach the upload stage.
+    """
+    configured = VOICE.strip() or "hi-IN-MadhurNeural"
+    voices = []
+    for voice in (configured, "hi-IN-SwaraNeural", "hi-IN-MadhurNeural"):
+        if voice not in voices:
+            voices.append(voice)
+
+    failures = []
+    for voice in voices:
+        for attempt in range(1, 4):
+            try:
+                if path.exists():
+                    path.unlink()
+                print(f"Hindi voice: {voice}, प्रयास {attempt}/3")
+                asyncio.run(make_voice(text, path, voice))
+                if not path.exists() or path.stat().st_size < 1000:
+                    raise RuntimeError("TTS ने खाली या बहुत छोटी audio file बनाई।")
+                print(f"आवाज़ तैयार: {voice}")
+                return voice
+            except Exception as exc:
+                failures.append(f"{voice} प्रयास {attempt}: {type(exc).__name__}: {exc}")
+                if path.exists():
+                    path.unlink()
+                if attempt < 3:
+                    wait = (5, 15, 30)[attempt - 1]
+                    print(f"TTS अस्थायी रूप से विफल; {wait} सेकंड बाद पुनः प्रयास...")
+                    time.sleep(wait)
+                else:
+                    print(f"{voice} उपलब्ध नहीं; अगली हिंदी आवाज़ आजमाई जाएगी।")
+
+    detail = "\\n".join(failures[-6:])
+    raise RuntimeError(
+        "सभी हिंदी TTS प्रयास विफल रहे। वीडियो रोक दिया गया है; "
+        "कोई अधूरा वीडियो अपलोड नहीं होगा। अंतिम त्रुटियाँ:\\n" + detail
+    )
 
 def ffprobe_duration(path):
     result = subprocess.run(
