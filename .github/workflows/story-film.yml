@@ -3,6 +3,11 @@ name: AI Cinematic Hindi Story Film
 on:
   workflow_dispatch:
     inputs:
+      upload_to_youtube:
+        description: "समीक्षा से पहले इसे बंद रखें"
+        required: true
+        type: boolean
+        default: false
       youtube_visibility:
         description: "YouTube visibility (public तभी चुनें जब सीधे सार्वजनिक करना हो)"
         required: true
@@ -49,6 +54,7 @@ jobs:
           GEMINI_IMAGE_MODEL: gemini-3.1-flash-lite-image
           TTS_VOICE: hi-IN-MadhurNeural
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YOUTUBE_UPLOAD_ENABLED: ${{ inputs.upload_to_youtube }}
           YOUTUBE_VISIBILITY: ${{ inputs.youtube_visibility }}
         run: python story_film.py
       - name: Upload finished film and project files
