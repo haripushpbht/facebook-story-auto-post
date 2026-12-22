@@ -57,10 +57,19 @@ jobs:
           YOUTUBE_UPLOAD_ENABLED: ${{ inputs.upload_to_youtube }}
           YOUTUBE_VISIBILITY: ${{ inputs.youtube_visibility }}
         run: python story_film.py
-      - name: Upload finished film and project files
+      # Keep a short-lived preview artifact only when YouTube upload is disabled.
+      - name: Save preview for review (upload remains disabled)
+        if: ${{ !inputs.upload_to_youtube && success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: kapil-cinematic-story-film-${{ github.run_number }}
+          name: kapil-cinematic-story-film-preview-${{ github.run_number }}
           path: story_film_output/
-          retention-days: 14
+          retention-days: 1
           if-no-files-found: error
+      # Successful uploads do not leave a second copy of the video as an artifact.
+      # Runner storage is also cleaned on failures; GitHub-hosted runners are ephemeral.
+      - name: Delete generated files from runner
+        if: always()
+        run: |
+          rm -rf story_film_output
+          rm -rf ~/.cache/pip
