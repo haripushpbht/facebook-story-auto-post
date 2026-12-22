@@ -20,9 +20,9 @@ def run(cmd):
 
 def make_film_package(client):
     prompt = """आप एक मौलिक हिंदी सिनेमाई कहानीकार, पटकथा लेखक और दृश्य निर्देशक हैं।
-एक पूरी, भावनात्मक और मनोरंजक हिंदी कहानी बनाइए जिसे 8 से 12 मिनट की फिल्म में बदला जा सके।
-कहानी की narration कुल 1050 से 1350 हिंदी शब्दों की हो। 12 से 14 क्रमवार scenes बनाइए।
-हर scene में 75 से 115 शब्द की बोलने योग्य हिंदी narration हो। सभी narration को जोड़ने पर कहानी का पूरा घटनाक्रम बने।
+एक पूरी, भावनात्मक और मनोरंजक हिंदी कहानी बनाइए जिसे लगभग 5 मिनट की फिल्म में बदला जा सके।
+कहानी की narration कुल 550 से 650 हिंदी शब्दों की हो। 8 से 10 क्रमवार scenes बनाइए।
+हर scene में लगभग 55 से 85 शब्द की बोलने योग्य हिंदी narration हो। सभी narration को जोड़ने पर कहानी का पूरा घटनाक्रम बने।
 शुरुआत के पहले 15 सेकंड में मजबूत hook, फिर पात्र/दुनिया, संघर्ष, बढ़ता तनाव, स्वाभाविक twist और संतोषजनक अंत हो।
 कहानी मौलिक हो; अफवाह, झूठे ऐतिहासिक तथ्य, वास्तविक व्यक्ति पर अप्रमाणित आरोप, नफरत या अनावश्यक हिंसा न हो।
 पूरी कहानी में पात्रों के नाम, उम्र, चेहरा, बाल, कपड़े और अन्य दृश्य पहचान एक जैसी रहें।
@@ -32,7 +32,7 @@ def make_film_package(client):
 YouTube के लिए आकर्षक लेकिन सटीक seo_title, 2-3 paragraph description, 8-12 tags और thumbnail_prompt दें। Thumbnail prompt में कहानी का मुख्य cinematic moment हो, बिना लिखावट के।
 केवल valid JSON लौटाएँ, इस structure में:
 {"title":"...","seo_title":"...","description":"...","tags":["..."],"character_bible":"...","thumbnail_prompt":"...","scenes":[{"narration":"...","image_prompt":"..."}]}
-कुल narration 1050-1350 शब्द और scenes 12-14 हों।""".strip()
+कुल narration 550-650 शब्द और scenes 8-10 हों।""".strip()
     response = client.models.generate_content(
         model=TEXT_MODEL, contents=prompt,
         config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.9, max_output_tokens=16000)
@@ -41,10 +41,10 @@ YouTube के लिए आकर्षक लेकिन सटीक seo_tit
     scenes = data.get("scenes", [])
     narration = "\n\n".join(s.get("narration", "").strip() for s in scenes)
     words = len(re.findall(r"\S+", narration))
-    if not 12 <= len(scenes) <= 14:
-        raise RuntimeError(f"Gemini ने {len(scenes)} scenes दिए; 12-14 आवश्यक हैं।")
-    if not 1000 <= words <= 1450:
-        raise RuntimeError(f"कहानी {words} शब्द की है; 1000-1450 आवश्यक हैं।")
+    if not 8 <= len(scenes) <= 10:
+        raise RuntimeError(f"Gemini ने {len(scenes)} scenes दिए; 8-10 आवश्यक हैं।")
+    if not 500 <= words <= 700:
+        raise RuntimeError(f"कहानी {words} शब्द की है; 500-700 आवश्यक हैं।")
     for i, scene in enumerate(scenes, 1):
         if not scene.get("narration") or not scene.get("image_prompt"):
             raise RuntimeError(f"Scene {i} में narration या image prompt अनुपस्थित है।")
@@ -213,8 +213,8 @@ def main():
     thumbnail_path = folder / "thumbnail.jpg"
     make_thumbnail(images_dir / "scene-01.png", data["title"], thumbnail_path)
     duration = ffprobe_duration(video_path)
-    if not 480 <= duration <= 780:
-        print(f"चेतावनी: वीडियो अवधि {duration/60:.1f} मिनट है; 8-12 मिनट लक्ष्य से बाहर हो सकती है।")
+    if not 270 <= duration <= 330:
+        print(f"चेतावनी: वीडियो अवधि {duration/60:.1f} मिनट है; लगभग 5 मिनट के लक्ष्य से बाहर है।")
     visibility = os.getenv("YOUTUBE_VISIBILITY", "unlisted")
     if visibility not in ("private", "unlisted", "public"):
         visibility = "unlisted"
