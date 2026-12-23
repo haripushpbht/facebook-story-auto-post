@@ -1,0 +1,45 @@
+name: Bhakti Sur Voice Prototype
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bhakti-sur-voice-prototype
+  cancel-in-progress: false
+
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install voice prototype dependency
+        run: |
+          python -m pip install --upgrade pip
+          pip install "edge-tts>=7.0.0"
+      - name: Generate two Hindi voice auditions
+        run: python voice_prototype.py
+      - name: Save audition audio
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhakti-sur-voice-audition-${{ github.run_number }}
+          path: voice_prototype_output/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Clean runner files
+        if: always()
+        run: rm -rf voice_prototype_output
